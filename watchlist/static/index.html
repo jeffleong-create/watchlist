@@ -34,6 +34,11 @@
   .tabs button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
   input[type=search], select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; }
   input[type=search] { width: 220px; }
+  #person { width: 190px; }
+  #person.on { border-color: var(--accent); background: rgba(245,197,24,.08); }
+  .pname { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; border-bottom: 1px dotted #59607000; }
+  .pname:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .pname.hit { color: var(--accent); font-weight: 600; }
   label.chk { color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
   .count { margin-left: auto; color: var(--muted); }
   main { padding: 20px 32px 48px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
@@ -128,7 +133,9 @@
   <div class="tabs" id="tabs">
     <button data-v="all" class="on">Everyone</button>
   </div>
-  <input type="search" id="q" placeholder="Search titles, actors, directors…">
+  <input type="search" id="q" placeholder="Search titles, descriptions…">
+  <input type="search" id="person" list="peopleList" placeholder="🎭 Actor or director…" autocomplete="off">
+  <datalist id="peopleList"></datalist>
   <select id="type"><option value="">TV &amp; movies</option><option>TV</option><option>Movie</option></select>
   <select id="genre"><option value="">All genres</option></select>
   <select id="avail">
@@ -188,7 +195,12 @@ function pickScore(it) {
 
 function render() {
   const q = $("q").value.trim().toLowerCase(), type = $("type").value, genre = $("genre").value,
-        avail = $("avail").value, liked = $("liked").value, sort = $("sort").value, showW = $("showWatched").checked || !!liked;   // thumbs filter implies watched titles
+        avail = $("avail").value, liked = $("liked").value, sort = $("sort").value,
+        person = $("person").value.trim().toLowerCase(),
+        showW = $("showWatched").checked || !!liked || !!person;   // thumbs / person filters include watched titles
+  $("person").classList.toggle("on", !!person);
+  const exact = person && allPeople.has(person);       // picked from the list: exact name; typed: partial match
+  const hasPerson = it => [...it.creators, ...it.cast].some(n => exact ? n.toLowerCase() === person : n.toLowerCase().includes(person));
   const view = VIEWS.find(v => v.key === state.view);
   let list = items.filter(it =>
     (view ? view.test(it) : (showW || !it.watched || state.keep.has(it.title))) &&
@@ -197,6 +209,7 @@ function render() {
     (!liked || it.liked === liked) &&
     (!genre || it.genres.includes(genre)) &&
     (!avail || (avail === "watchable" ? it.avail !== "no" : it.avail === avail)) &&
+    (!person || hasPerson(it)) &&
     (!q || [it.title, it.why, it.description, it.creators.join(" "), it.cast.join(" "), it.genres.join(" "), it.services.join(" ")].join(" ").toLowerCase().includes(q)));
   const by = {
     pick: (a, b) => pickScore(b) - pickScore(a),
@@ -214,8 +227,10 @@ function render() {
 
 function people(it) {
   const rows = [];
-  if (it.creators.length) rows.push(`<div><span class="lbl">${it.type === "Movie" ? "Directed by" : "Created by"}</span>${it.creators.map(esc).join(", ")}</div>`);
-  if (it.cast.length) rows.push(`<div><span class="lbl">${/Reality/.test(it.genres.join()) ? "Hosts" : "Starring"}</span>${it.cast.map(esc).join(", ")}</div>`);
+  const sel = $("person").value.trim().toLowerCase();
+  const link = n => `<button class="pname${sel && n.toLowerCase().includes(sel) ? " hit" : ""}" data-person="${esc(n)}" title="Show everything with ${esc(n)}">${esc(n)}</button>`;
+  if (it.creators.length) rows.push(`<div><span class="lbl">${it.type === "Movie" ? "Directed by" : "Created by"}</span>${it.creators.map(link).join(", ")}</div>`);
+  if (it.cast.length) rows.push(`<div><span class="lbl">${/Reality/.test(it.genres.join()) ? "Hosts" : "Starring"}</span>${it.cast.map(link).join(", ")}</div>`);
   return rows.length ? `<div class="people">${rows.join("")}</div>` : "";
 }
 
@@ -264,6 +279,7 @@ function card(it) {
 }
 
 let configured = false;
+let allPeople = new Set();
 function applyConfig(c) {
   CFG = c; MINE = c.myServices; FREE = c.freeServices;
   if (configured) return;
@@ -292,8 +308,14 @@ function header(data) {
   $("sub").textContent = `Streaming checked ${data.lastChecked || "–"} · spreadsheet saved ${data.fileUpdated}`;
   const leaving = un.filter(i => /leav/i.test(i.notes));
   $("leaving").innerHTML = leaving.length ? `<div class="leaving">⏳ <b>Leaving soon:</b> ${leaving.map(i => `${esc(i.title)} <span style="opacity:.75">(${esc(i.notes.replace(/\s*Updated.*$/, ""))})</span>`).join(" · ")}</div>` : "";
-  const genres = [...new Set(items.flatMap(i => i.genres))].sort();
-  $("genre").innerHTML = `<option value="">All genres</option>` + genres.map(g => `<option>${esc(g)}</option>`).join("");
+  const genres = [...new Set(items.flatMap(i => i.genres))].sort(), g = $("genre").value;
+  $("genre").innerHTML = `<option value="">All genres</option>` + genres.map(x => `<option>${esc(x)}</option>`).join("");
+  $("genre").value = genres.includes(g) ? g : "";
+  const counts = new Map();
+  items.forEach(i => new Set([...i.creators, ...i.cast]).forEach(n => counts.set(n, (counts.get(n) || 0) + 1)));
+  allPeople = new Set([...counts.keys()].map(n => n.toLowerCase()));
+  $("peopleList").innerHTML = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([n, c]) => `<option value="${esc(n)}" label="${c} title${c > 1 ? "s" : ""}"></option>`).join("");
 }
 
 async function load() {
@@ -329,6 +351,12 @@ async function post(url, row, payload, msg, keep) {
 }
 
 $("grid").addEventListener("click", e => {
+  const pn = e.target.closest(".pname");
+  if (pn) {
+    $("person").value = pn.dataset.person; render();
+    document.querySelector(".bar").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
   const d = e.target.closest(".desc"); if (d) { d.classList.toggle("open"); return; }
   const row = e.target.closest(".footer-row"); if (!row) return;
   const title = row.dataset.title, it = items.find(i => i.title === title); if (!it) return;
@@ -403,7 +431,7 @@ $("addForm").addEventListener("submit", async e => {
     if (data.error) throw new Error(data.error);
     $("addDlg").close();
     state.keep.add(data.added); items = data.items; header(data);
-    $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = "";
+    $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = ""; $("person").value = "";
     render(); pollIfPending();
     toast(`Added ${data.added}. Looking up details…`);
     document.querySelector(".card .avail.pending")?.closest(".card").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -423,7 +451,7 @@ $("stats").addEventListener("click", e => {
   const b = e.target.closest(".stat"); if (!b) return;
   state.view = state.view === b.dataset.view ? null : b.dataset.view;
   // start from a clean slate so the cards match the number on the tile
-  $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = "";
+  $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = ""; $("person").value = "";
   state.who = "all"; [...$("tabs").children].forEach(x => x.classList.toggle("on", x.dataset.v === "all"));
   const v = VIEWS.find(x => x.key === state.view);
   $("sort").value = v?.sort || "pick";
@@ -440,7 +468,7 @@ $("tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   state.who = b.dataset.v; [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b)); render();
 });
-["q", "type", "genre", "avail", "liked", "sort", "showWatched"].forEach(id => $(id).addEventListener("input", render));
+["q", "person", "type", "genre", "avail", "liked", "sort", "showWatched"].forEach(id => $(id).addEventListener("input", render));
 load();
 </script>
 </body>

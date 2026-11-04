@@ -30,7 +30,7 @@ Posters come from free public sources (TVmaze, Wikipedia, iTunes), with no accou
 ## Install
 
 ```bash
-git clone <this repo> ~/watchlist-app       # or unzip it there
+git clone https://github.com/jeffleong-create/watchlist.git ~/watchlist-app
 cd ~/watchlist-app
 python3 -m pip install --user openpyxl
 python3 -m watchlist setup
