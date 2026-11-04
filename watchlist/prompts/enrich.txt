@@ -1,0 +1,20 @@
+Look up details for one title for a personal watchlist in {REGION_NAME}.
+
+Title: {TITLE}
+Type: {TYPE}
+
+Find:
+1. Which streaming services it's CURRENTLY on in {REGION_NAME}. Count subscription and free streaming only, not rent/buy. Use JustWatch (https://www.justwatch.com/{JW}/...) via WebFetch, or WebSearch if needed. Load the tools with ToolSearch first if necessary. Ignore promo banners for other services, and don't count paid add-on channels inside another service. Use each service's common name, e.g. {SERVICE_EXAMPLES}.
+2. 1-3 genres, main genre first, ONLY from this list: {GENRES}.
+3. The current IMDb rating out of 10.
+4. For movies only, the Letterboxd average out of 5 (letterboxd.com/film/<slug>/). Use null for TV.
+5. A short, spoiler-free description in one or two sentences (max ~30 words), like a streaming-service blurb.
+6. For movies, the director(s); for TV, the creator(s). Plus up to 4 key cast, top-billed first (for reality TV, the hosts/judges).
+7. A short note: anything leaving a service soon (use the word "leaving" plus an approximate date), or "" if nothing.
+
+If the title is ambiguous, pick the most popular/recent {TYPE} with that name and mention the year in the note.
+
+Output ONLY this, with no other text:
+<<<JSON
+{"services": ["Netflix"], "genres": ["Comedy"], "description": "…", "directors": ["…"], "cast": ["…"], "imdb": 7.5, "letterboxd": 3.6, "note": "", "confidence": "high|medium|low"}
+JSON>>>

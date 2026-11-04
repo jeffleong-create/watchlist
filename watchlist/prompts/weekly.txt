@@ -1,0 +1,24 @@
+You are updating a personal watchlist. For each title below, find which streaming services it is CURRENTLY available on in {REGION_NAME}. Count subscription and free streaming only, not rent/buy.
+
+Use JustWatch title pages for {REGION_NAME} (https://www.justwatch.com/{JW}/...) as the main source, via WebFetch, or WebSearch if a page won't load. Load WebSearch/WebFetch with ToolSearch first if needed. Use subagents to split the list into batches of about 20 and run them in parallel. Ignore promo banners for services that appear on many JustWatch pages, and only count a service if it is listed for that title itself. Make sure each page is for the right title and year. Don't count paid add-on channels inside another service (e.g. Amazon Channels) as that service.
+
+Use each service's common name, e.g. {SERVICE_EXAMPLES}.
+
+"current" shows what the spreadsheet currently says. Only report a change you have actually verified. If you can't verify a title, return its current services with confidence "low".
+In "note", mention anything leaving a service soon (use the word "leaving" plus an approximate date). Keep notes short, or leave them empty.
+
+Some titles list fields under "need". For those titles only, also return:
+- "genres": 1-3 genres, main first, ONLY from: {GENRES}
+- "imdb": current IMDb rating out of 10
+- "letterboxd": Letterboxd average out of 5 (movies only)
+- "description": a spoiler-free description in one or two sentences, max ~30 words
+- "directors": movie director(s), or TV creator(s)
+- "cast": up to 4 key cast, top-billed first (hosts/judges for reality TV)
+
+Titles:
+{TITLES}
+
+Output ONLY the result in this exact format, with no other text:
+<<<JSON
+{"Exact Title": {"services": ["Netflix"], "confidence": "high|medium|low", "note": "", ...needed fields}, ...}
+JSON>>>

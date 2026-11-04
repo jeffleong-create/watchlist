@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watchlist</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --card: #1c2029; --line: #2a2f3a;
+    --text: #e8eaf0; --muted: #8b93a7; --accent: #f5c518;
+    --yes: #3ecf8e; --free: #5aa9ff; --no: #ff6b7a; --partner: #ff8fc7; --both: #7ee0a8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 28px 32px 8px; display: flex; flex-wrap: wrap; align-items: end; gap: 24px; justify-content: space-between; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; min-width: 96px;
+          cursor: pointer; text-align: left; color: inherit; font: inherit; transition: border-color .15s, transform .15s; }
+  .stat:hover { border-color: #3d4452; transform: translateY(-1px); }
+  .stat.on { border-color: var(--accent); background: rgba(245,197,24,.08); }
+  .viewbar { margin: 0 32px; padding: 10px 0 0; color: var(--muted); font-size: 13px; display: none; }
+  .viewbar.show { display: block; }
+  .viewbar b { color: var(--text); }
+  .stat b { display: block; font-size: 20px; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .leaving { margin: 16px 32px 0; padding: 12px 16px; border-radius: 12px; background: #2a2212; border: 1px solid #5c4813; color: #ffd98a; }
+  .leaving b { color: #ffe7b0; }
+  .bar { position: sticky; top: 0; z-index: 5; background: rgba(15,17,21,.92); backdrop-filter: blur(8px);
+         padding: 14px 32px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .tabs button { background: none; border: 0; color: var(--muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font: inherit; }
+  .tabs button.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+  input[type=search], select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; }
+  input[type=search] { width: 220px; }
+  label.chk { color: var(--muted); display: flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+  .count { margin-left: auto; color: var(--muted); }
+  main { padding: 20px 32px 48px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; position: relative; }
+  .card.watched { opacity: .55; }
+  .card.watched:hover { opacity: 1; }
+  .head { display: flex; gap: 14px; }
+  .headinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+  .poster { width: 86px; height: 129px; flex: none; border-radius: 8px; object-fit: cover; background: #252a35;
+            box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .poster.ph { display: grid; place-items: center; font-size: 28px; }
+  .top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+  .title { font-size: 16px; font-weight: 650; line-height: 1.25; }
+  .kind { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-top: 3px; }
+  .avail { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .avail.yes { background: rgba(62,207,142,.15); color: var(--yes); }
+  .avail.free { background: rgba(90,169,255,.15); color: var(--free); }
+  .avail.no { background: rgba(255,107,122,.13); color: var(--no); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #252a35; color: #c5cad6; }
+  .chip.svc-mine { background: rgba(62,207,142,.14); color: var(--yes); }
+  .chip.svc-free { background: rgba(90,169,255,.14); color: var(--free); }
+  .chip.svc-none { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+  .scores { display: flex; gap: 14px; align-items: center; font-size: 13px; }
+  .score b { font-size: 15px; }
+  .imdb { background: var(--accent); color: #000; font-weight: 800; font-size: 10px; padding: 1px 4px; border-radius: 3px; margin-right: 5px; }
+  .lbxd { display: inline-flex; gap: 2px; margin-right: 5px; vertical-align: middle; }
+  .lbxd i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .stars { color: var(--accent); letter-spacing: 1px; }
+  .people { font-size: 12.5px; color: #c9cedb; display: flex; flex-direction: column; gap: 2px; }
+  .people .lbl { color: var(--muted); display: inline-block; min-width: 78px; }
+  .why { color: var(--muted); font-size: 12.5px; }
+  .desc { margin: 0; color: #c9cedb; font-size: 13px; line-height: 1.5; cursor: pointer;
+          display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .desc.open { -webkit-line-clamp: unset; display: block; }
+  .desc.muted { color: var(--muted); font-style: italic; cursor: default; }
+  .note { font-size: 12px; color: #ffd98a; background: #2a2212; border-radius: 8px; padding: 6px 8px; }
+  .with { position: absolute; top: -1px; left: 16px; height: 3px; width: 40px; border-radius: 0 0 3px 3px; }
+  .with.partner { background: var(--partner); } .with.both { background: var(--both); }
+  .footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: auto; color: var(--muted); font-size: 12px; }
+  .btn { background: #252a35; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--yes); color: var(--yes); }
+  .link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 0; text-decoration: underline; }
+  .link:hover { color: var(--text); }
+  .rate { display: inline-flex; gap: 1px; font-size: 20px; cursor: pointer; color: #3a4050; }
+  .rate s { text-decoration: none; position: relative; display: inline-block; width: 1em; text-align: center; }
+  .rate s.full { color: var(--accent); }
+  .rate s.half { background: linear-gradient(90deg, var(--accent) 50%, #3a4050 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .rate:hover s { transform: scale(1.06); }
+  .footer-row { flex-wrap: wrap; gap: 8px; }
+  .thumbs { display: inline-flex; gap: 4px; }
+  .thumb { background: #252a35; border: 1px solid var(--line); border-radius: 8px; padding: 2px 7px; font-size: 15px; cursor: pointer;
+           filter: grayscale(1); opacity: .55; transition: all .15s; }
+  .thumb:hover { filter: none; opacity: 1; }
+  .thumb.up.on { filter: none; opacity: 1; background: rgba(62,207,142,.18); border-color: var(--yes); }
+  .thumb.down.on { filter: none; opacity: 1; background: rgba(255,107,122,.16); border-color: var(--no); }
+  .rate-wrap { display: inline-flex; align-items: center; gap: 8px; }
+  .rate-val { color: var(--muted); font-size: 12px; min-width: 2.5em; }
+  .card:not(.watched) .rate { opacity: .7; }
+  .card:not(.watched) .rate:hover { opacity: 1; }
+  .card.just { opacity: 1; outline: 1px solid rgba(62,207,142,.45); }
+  .busy { pointer-events: none; opacity: .6; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #252a35; border: 1px solid var(--line);
+           padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
+  #toast.show { opacity: 1; } #toast.err { border-color: var(--no); color: #ffb3bd; }
+  .btn.add { border-color: var(--yes); color: var(--yes); font-size: 13px; padding: 7px 12px; }
+  .btn.primary { background: var(--yes); color: #062; border-color: var(--yes); font-weight: 700; font-size: 13px; padding: 7px 16px; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; width: min(440px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
+  dialog h2 { margin: 0 0 14px; font-size: 18px; }
+  dialog label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  dialog input, dialog select { width: 100%; font-size: 14px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; }
+  dialog .row2 { display: flex; gap: 12px; } dialog .row2 label { flex: 1; }
+  .opt { color: #5d6476; } .hint { color: var(--muted); font-size: 12px; margin: 4px 0 16px; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 14px; align-items: center; }
+  .avail.pending { background: rgba(245,197,24,.14); color: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  .empty { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 60px 0; }
+  .err { margin: 32px; padding: 16px; border-radius: 12px; background: #3a1a1f; color: #ffb3bd; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="apptitle">🍿 Watchlist</h1>
+    <div class="sub" id="sub">Loading…</div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+<div id="leaving"></div>
+<div class="bar">
+  <div class="tabs" id="tabs">
+    <button data-v="all" class="on">Everyone</button>
+  </div>
+  <input type="search" id="q" placeholder="Search titles, actors, directors…">
+  <select id="type"><option value="">TV &amp; movies</option><option>TV</option><option>Movie</option></select>
+  <select id="genre"><option value="">All genres</option></select>
+  <select id="avail">
+    <option value="">Any availability</option>
+    <option value="yes">On my services</option>
+    <option value="watchable">My services + free</option>
+    <option value="free">Free services only</option>
+    <option value="no">Not on my services</option>
+  </select>
+  <select id="sort">
+    <option value="pick">Sort: Best picks</option>
+    <option value="imdb">Sort: IMDb</option>
+    <option value="letterboxd">Sort: Letterboxd</option>
+    <option value="rating">Sort: My rating</option>
+    <option value="title">Sort: A–Z</option>
+  </select>
+  <select id="liked"><option value="">Any verdict</option><option value="up">👍 Liked</option><option value="down">👎 Not for me</option></select>
+  <label class="chk"><input type="checkbox" id="showWatched"> Show watched</label>
+  <span class="count" id="count"></span>
+  <button class="btn add" id="addBtn">＋ Add title</button>
+</div>
+<div class="viewbar" id="viewbar"></div>
+<main id="grid"></main>
+<div id="toast"></div>
+<dialog id="addDlg">
+  <form id="addForm" method="dialog">
+    <h2>Add to watchlist</h2>
+    <label>Title <input name="title" required maxlength="120" placeholder="e.g. The Holdovers" autocomplete="off"></label>
+    <div class="row2">
+      <label>Type <select name="type"><option>Movie</option><option>TV</option></select></label>
+      <label>Watch with <select name="with"></select></label>
+    </div>
+    <label>Why / notes <span class="opt">(optional)</span> <input name="why" maxlength="300" placeholder="e.g. Recommended by Sam"></label>
+    <p class="hint" id="addHint"></p>
+    <div class="dlg-actions"><button type="button" class="link" id="addCancel">Cancel</button><button class="btn primary" id="addSubmit">Add</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+let CFG = { me: "Me", partner: "", both: "Both", who: ["Me"], myServices: [], freeServices: [], lookups: false };
+let MINE = [], FREE = [];
+const state = { who: "all", keep: new Set() };   // keep: titles changed this visit stay visible
+let items = [];
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const stars = r => r == null ? "" : "★".repeat(Math.floor(r)) + (r % 1 >= .5 ? "½" : "") + "☆".repeat(5 - Math.ceil(r));
+const svcClass = s => MINE.some(m => s.includes(m)) ? "svc-mine" : FREE.some(f => s.includes(f)) ? "svc-free" : /rent|not stream/i.test(s) ? "svc-none" : "";
+const availLabel = { yes: "Watch now", free: "Free", no: "Not on yours" };
+const num = v => typeof v === "number" ? v : parseFloat(String(v).split("/").pop());   // "8.0 / 8.4" -> 8.4
+
+function pickScore(it) {
+  const a = { yes: 2, free: 1.5, no: 0 }[it.avail];
+  const q = it.letterboxd != null ? num(it.letterboxd) * 2 : (num(it.imdb) || 0);
+  return a * 10 + q;
+}
+
+function render() {
+  const q = $("q").value.trim().toLowerCase(), type = $("type").value, genre = $("genre").value,
+        avail = $("avail").value, liked = $("liked").value, sort = $("sort").value, showW = $("showWatched").checked || !!liked;   // thumbs filter implies watched titles
+  const view = VIEWS.find(v => v.key === state.view);
+  let list = items.filter(it =>
+    (view ? view.test(it) : (showW || !it.watched || state.keep.has(it.title))) &&
+    (state.who === "all" || it.with === state.who || (CFG.partner && it.with === CFG.both)) &&
+    (!type || it.type === type) &&
+    (!liked || it.liked === liked) &&
+    (!genre || it.genres.includes(genre)) &&
+    (!avail || (avail === "watchable" ? it.avail !== "no" : it.avail === avail)) &&
+    (!q || [it.title, it.why, it.description, it.creators.join(" "), it.cast.join(" "), it.genres.join(" "), it.services.join(" ")].join(" ").toLowerCase().includes(q)));
+  const by = {
+    pick: (a, b) => pickScore(b) - pickScore(a),
+    imdb: (a, b) => (num(b.imdb) || 0) - (num(a.imdb) || 0),
+    letterboxd: (a, b) => (num(b.letterboxd) || -1) - (num(a.letterboxd) || -1),
+    rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
+    title: (a, b) => a.title.localeCompare(b.title),
+  }[sort];
+  list.sort((a, b) => (a.watched - b.watched) || by(a, b));
+  $("viewbar").className = "viewbar" + (view ? " show" : "");
+  $("viewbar").innerHTML = view ? `Showing <b>${view.label}</b> · <button class="link" data-clear>back to my list ✕</button>` : "";
+  $("count").textContent = `${list.length} title${list.length === 1 ? "" : "s"}`;
+  $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${items.length ? "Nothing matches those filters." : "Your list is empty. Click <b>＋ Add title</b> to start."}</div>`;
+}
+
+function people(it) {
+  const rows = [];
+  if (it.creators.length) rows.push(`<div><span class="lbl">${it.type === "Movie" ? "Directed by" : "Created by"}</span>${it.creators.map(esc).join(", ")}</div>`);
+  if (it.cast.length) rows.push(`<div><span class="lbl">${/Reality/.test(it.genres.join()) ? "Hosts" : "Starring"}</span>${it.cast.map(esc).join(", ")}</div>`);
+  return rows.length ? `<div class="people">${rows.join("")}</div>` : "";
+}
+
+function lbDots() { return `<span class="lbxd"><i style="background:#ff8000"></i><i style="background:#00e054"></i><i style="background:#40bcf4"></i></span>`; }
+
+function card(it) {
+  const scores = [
+    it.imdb != null ? `<span class="score"><span class="imdb">IMDb</span><b>${esc(it.imdb)}</b></span>` : "",
+    it.letterboxd != null ? `<span class="score">${lbDots()}<b>${esc(typeof it.letterboxd === "number" ? it.letterboxd.toFixed(2) : it.letterboxd)}</b></span>` : "",
+  ].join("");
+  const note = it.notes && /leav/i.test(it.notes) ? `<div class="note">⏳ ${esc(it.notes)}</div>` : "";
+  return `<article class="card${it.watched ? " watched" : ""}${state.keep.has(it.title) && it.watched ? " just" : ""}">
+    ${CFG.partner && it.with === CFG.partner ? `<span class="with partner" title="${esc(CFG.partner)}'s list"></span>`
+      : CFG.partner && it.with === CFG.both ? `<span class="with both" title="On both lists"></span>` : ""}
+    <div class="head">
+      ${it.poster ? `<img class="poster" src="${esc(it.poster)}" alt="" loading="lazy">`
+                  : `<div class="poster ph">${it.type === "TV" ? "📺" : "🎬"}</div>`}
+      <div class="headinfo">
+        <div class="top">
+          <div><div class="title">${esc(it.title)}</div><div class="kind">${esc(it.type)}${CFG.partner && it.with === CFG.both ? " · both lists" : CFG.partner && it.with === CFG.partner ? ` · with ${esc(CFG.partner)}` : ""}</div></div>
+          ${it.pending ? `<span class="avail pending">Looking up…</span>` : `<span class="avail ${it.avail}">${availLabel[it.avail]}</span>`}
+        </div>
+        <div class="chips">${(it.pending ? [] : it.services).map(s => `<span class="chip ${svcClass(s)}">${esc(s)}</span>`).join("")}</div>
+        ${scores ? `<div class="scores">${scores}</div>` : ""}
+      </div>
+    </div>
+    ${it.description ? `<p class="desc" title="Click to expand">${esc(it.description)}</p>` : it.pending ? `<p class="desc muted">Fetching description…</p>` : ""}
+    ${people(it)}
+    ${it.why ? `<div class="why">💬 ${esc(it.why)}</div>` : ""}
+    ${note}
+    <div class="chips">${it.genres.map(g => `<span class="chip">${esc(g)}</span>`).join("")}</div>
+    <div class="footer-row" data-title="${esc(it.title)}">
+      <span class="rate-wrap">
+        <span class="rate" data-r="${it.rating ?? ""}" title="${it.watched ? "" : "Rating also marks it watched. "}Click the left half of a star for ½">${rateStars(it.rating)}</span>
+        <span class="rate-val">${it.rating != null ? it.rating : it.watched ? "Rate it" : ""}</span>
+      </span>
+      <span class="thumbs" title="Did you like it? Separate from the rating${it.watched ? "" : ". Also marks it watched"}">
+        <button class="thumb up${it.liked === "up" ? " on" : ""}" data-act="up" aria-label="Liked it">👍</button>
+        <button class="thumb down${it.liked === "down" ? " on" : ""}" data-act="down" aria-label="Didn't like it">👎</button>
+      </span>
+      ${it.watched
+        ? `<span>${it.rating != null ? `<button class="link" data-act="clear">clear</button> · ` : ""}<button class="link" data-act="unwatch">unwatch</button> · <button class="link" data-act="remove">remove</button></span>`
+        : `<span><button class="btn" data-act="watch">✓ Mark watched</button> <button class="link" data-act="remove" title="Remove from watchlist">remove</button></span>`}
+    </div>
+  </article>`;
+}
+
+let configured = false;
+function applyConfig(c) {
+  CFG = c; MINE = c.myServices; FREE = c.freeServices;
+  if (configured) return;
+  configured = true;
+  document.title = c.title; $("apptitle").textContent = `🍿 ${c.title}`;
+  if (c.partner) {                       // tabs: Everyone · me · with partner
+    $("tabs").insertAdjacentHTML("beforeend",
+      `<button data-v="${esc(c.me)}">${esc(c.me)}</button><button data-v="${esc(c.partner)}">With ${esc(c.partner)}</button>`);
+  } else $("tabs").style.display = "none";
+  $("addForm").elements.with.innerHTML = c.who.map(w => `<option>${esc(w)}</option>`).join("");
+  if (c.who.length < 2) $("addForm").elements.with.closest("label").style.display = "none";
+  $("addHint").textContent = c.lookups
+    ? "Poster, streaming, genre, ratings, description and cast are looked up automatically and fill in within a minute or two."
+    : "The poster is found automatically. Install Claude Code to also look up streaming, ratings and cast automatically.";
+}
+
+function header(data) {
+  applyConfig(data.config);
+  const w = items.filter(i => i.watched), un = items.filter(i => !i.watched), rated = items.filter(i => i.rating != null);
+  const avg = rated.length ? (rated.reduce((s, i) => s + i.rating, 0) / rated.length).toFixed(1) : "–";
+  $("stats").innerHTML = [
+    [items.length, "titles"], [w.length, "watched"], [un.filter(i => i.avail === "yes").length, "ready to watch"],
+    [un.filter(i => i.avail === "free").length, "free to stream"], [avg + "★", "my avg rating"],
+  ].map(([b, s], i) => { const v = VIEWS[i].key;
+    return `<button class="stat${state.view === v ? " on" : ""}" data-view="${v}" title="${VIEWS[i].tip}"><b>${b}</b><span>${s}</span></button>`; }).join("");
+  $("sub").textContent = `Streaming checked ${data.lastChecked || "–"} · spreadsheet saved ${data.fileUpdated}`;
+  const leaving = un.filter(i => /leav/i.test(i.notes));
+  $("leaving").innerHTML = leaving.length ? `<div class="leaving">⏳ <b>Leaving soon:</b> ${leaving.map(i => `${esc(i.title)} <span style="opacity:.75">(${esc(i.notes.replace(/\s*Updated.*$/, ""))})</span>`).join(" · ")}</div>` : "";
+  const genres = [...new Set(items.flatMap(i => i.genres))].sort();
+  $("genre").innerHTML = `<option value="">All genres</option>` + genres.map(g => `<option>${esc(g)}</option>`).join("");
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/watchlist"); const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    items = data.items; header(data); render(); pollIfPending();
+  } catch (e) {
+    document.body.insertAdjacentHTML("afterbegin", `<div class="err">Couldn't load the spreadsheet: ${esc(e.message)}</div>`);
+  }
+}
+
+function rateStars(r) {
+  return [1, 2, 3, 4, 5].map(i => `<s data-i="${i}" class="${r >= i ? "full" : r >= i - .5 ? "half" : ""}">★</s>`).join("");
+}
+
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = "show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "", err ? 5000 : 2200);
+}
+
+function save(row, title, changes, msg) { return post("/api/update", row, { title, ...changes }, msg, title); }
+async function post(url, row, payload, msg, keep) {
+  row.classList.add("busy");
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    if (keep) state.keep.add(keep);
+    items = data.items; header(data); render();
+    toast(msg);
+  } catch (e) { row.classList.remove("busy"); toast(`Couldn't save: ${e.message}`, true); }
+}
+
+$("grid").addEventListener("click", e => {
+  const d = e.target.closest(".desc"); if (d) { d.classList.toggle("open"); return; }
+  const row = e.target.closest(".footer-row"); if (!row) return;
+  const title = row.dataset.title, it = items.find(i => i.title === title); if (!it) return;
+  const act = e.target.closest("[data-act]")?.dataset.act, star = e.target.closest(".rate s");
+  if (act === "watch") return save(row, title, { watched: true }, `Marked ${title} as watched. Rate it or give it a thumb`);
+  if (act === "unwatch") return save(row, title, { watched: false, rating: null, liked: null }, `${title} moved back to your list`);
+  if (act === "remove") {
+    if (!confirm(`Remove "${title}" from your watchlist?\n\nThis deletes its row from the spreadsheet (a backup is kept).`)) return;
+    return post("/api/remove", row, { title }, `Removed ${title}`);
+  }
+  if (act === "clear") return save(row, title, { rating: null }, `Cleared rating for ${title}`);
+  if (act === "up" || act === "down") {
+    const liked = it.liked === act ? null : act;    // clicking the same thumb again clears it
+    return save(row, title, { watched: true, liked },
+      liked === "up" ? `👍 Liked ${title}` : liked === "down" ? `👎 ${title} wasn't for you` : `Cleared thumbs for ${title}`);
+  }
+  if (star) {
+    const v = starValue(star, e);
+    return save(row, title, { watched: true, rating: v }, `Rated ${title} ${stars(v)} (${ratingWord[Math.floor(v)]})`);
+  }
+});
+
+// lowest rating is 1; left half of a star = half point
+function starValue(star, e) {
+  const b = star.getBoundingClientRect(), half = e.clientX - b.left < b.width / 2;
+  return Math.max(1, +star.dataset.i - (half ? .5 : 0));
+}
+const ratingWord = { 1: "Not good", 2: "Meh", 3: "Good", 4: "Great", 5: "Amazing" };
+// Hover preview: light up stars under the cursor and show the value + meaning
+$("grid").addEventListener("mousemove", e => {
+  const star = e.target.closest(".rate s"); if (!star) return;
+  const rate = star.parentElement, v = starValue(star, e);
+  rate.querySelectorAll("s").forEach(s => s.className = v >= +s.dataset.i ? "full" : v >= +s.dataset.i - .5 ? "half" : "");
+  rate.nextElementSibling.textContent = `${v} · ${ratingWord[Math.floor(v)]}`;
+});
+$("grid").addEventListener("mouseout", e => {
+  const rate = e.target.closest(".rate"); if (!rate || rate.contains(e.relatedTarget)) return;
+  const r = rate.dataset.r === "" ? null : +rate.dataset.r, card = rate.closest(".card");
+  rate.innerHTML = rateStars(r);
+  rate.nextElementSibling.textContent = r != null ? r : card.classList.contains("watched") ? "Rate it" : "";
+});
+
+let pollTimer;
+function pollIfPending() {
+  clearTimeout(pollTimer);
+  if (items.some(i => i.pending || !i.poster)) pollTimer = setTimeout(refresh, 8000);
+}
+async function refresh() {
+  try {
+    const data = await (await fetch("/api/watchlist")).json();
+    if (data.error) return pollIfPending();
+    const was = new Set(items.filter(i => i.pending).map(i => i.title));
+    items = data.items; header(data); render(); pollIfPending();
+    items.filter(i => was.has(i.title) && !i.pending).forEach(i => toast(`Details found for ${i.title}`));
+  } catch { pollIfPending(); }
+}
+
+$("addBtn").addEventListener("click", () => {
+  const f = $("addForm"); f.reset();
+  f.elements.with.value = CFG.partner && state.who === CFG.partner ? CFG.partner : CFG.me;
+  $("addDlg").showModal(); f.elements.title.focus();
+});
+$("addCancel").addEventListener("click", () => $("addDlg").close());
+$("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, btn = $("addSubmit");
+  btn.disabled = true; btn.textContent = "Adding…";
+  try {
+    const r = await fetch("/api/add", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: f.elements.title.value, type: f.elements.type.value, with: f.elements.with.value, why: f.elements.why.value }) });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    $("addDlg").close();
+    state.keep.add(data.added); items = data.items; header(data);
+    $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = "";
+    render(); pollIfPending();
+    toast(`Added ${data.added}. Looking up details…`);
+    document.querySelector(".card .avail.pending")?.closest(".card").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (err) { toast(`Couldn't add: ${err.message}`, true); }
+  finally { btn.disabled = false; btn.textContent = "Add"; }
+});
+
+// Header tiles: click to show that set (click again to go back to your normal list)
+const VIEWS = [
+  { key: "all", label: "All titles, including watched", tip: "Show everything, including watched", test: () => true },
+  { key: "watched", label: "Watched", tip: "Show what you've watched", test: i => i.watched, sort: "rating" },
+  { key: "ready", get label() { return `Ready to watch on ${MINE.join(", ") || "your services"}`; }, tip: "Unwatched and on your services", test: i => !i.watched && i.avail === "yes" },
+  { key: "free", get label() { return `Free to stream (${FREE.join(", ") || "free services"})`; }, tip: "Unwatched and only on free services", test: i => !i.watched && i.avail === "free" },
+  { key: "rated", label: "Your ratings, highest first", tip: "Titles you've rated", test: i => i.rating != null, sort: "rating" },
+];
+$("stats").addEventListener("click", e => {
+  const b = e.target.closest(".stat"); if (!b) return;
+  state.view = state.view === b.dataset.view ? null : b.dataset.view;
+  // start from a clean slate so the cards match the number on the tile
+  $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = "";
+  state.who = "all"; [...$("tabs").children].forEach(x => x.classList.toggle("on", x.dataset.v === "all"));
+  const v = VIEWS.find(x => x.key === state.view);
+  $("sort").value = v?.sort || "pick";
+  document.querySelectorAll(".stat").forEach(x => x.classList.toggle("on", x.dataset.view === state.view));
+  render();
+  document.querySelector(".bar").scrollIntoView({ behavior: "smooth" });
+});
+$("viewbar").addEventListener("click", e => {
+  if (!e.target.closest("[data-clear]")) return;
+  state.view = null; document.querySelectorAll(".stat").forEach(x => x.classList.remove("on")); $("sort").value = "pick"; render();
+});
+
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.who = b.dataset.v; [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b)); render();
+});
+["q", "type", "genre", "avail", "liked", "sort", "showWatched"].forEach(id => $(id).addEventListener("input", render));
+load();
+</script>
+</body>
+</html>

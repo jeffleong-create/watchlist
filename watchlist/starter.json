@@ -1,0 +1,606 @@
+{
+ "note": "Starter picks offered during setup. General info only; streaming and ratings are looked up per person.",
+ "titles": [
+  {
+   "title": "Ted Lasso",
+   "type": "TV",
+   "genres": [
+    "Comedy",
+    "Sports"
+   ],
+   "description": "An upbeat American college football coach is hired to manage a struggling English Premier League club, despite knowing nothing about soccer.",
+   "creators": [
+    "Jason Sudeikis",
+    "Bill Lawrence",
+    "Brendan Hunt"
+   ],
+   "cast": [
+    "Jason Sudeikis",
+    "Hannah Waddingham",
+    "Jeremy Swift",
+    "Phil Dunster"
+   ],
+   "why": "The ultimate feel-good comedy (needs an Apple TV+ sub, which has a free trial)",
+   "wiki": "Ted Lasso"
+  },
+  {
+   "title": "Only Murders in the Building",
+   "type": "TV",
+   "genres": [
+    "Comedy",
+    "Mystery"
+   ],
+   "description": "Three strangers obsessed with true crime team up to solve a death in their Manhattan apartment building, and start a podcast about it.",
+   "creators": [
+    "Steve Martin & John Hoffman"
+   ],
+   "cast": [
+    "Steve Martin",
+    "Martin Short",
+    "Selena Gomez",
+    "Aaron Dominguez"
+   ],
+   "why": "Cosy murder-mystery comedy, very easy to binge",
+   "wiki": "Only Murders in the Building"
+  },
+  {
+   "title": "Abbott Elementary",
+   "type": "TV",
+   "genres": [
+    "Comedy"
+   ],
+   "description": "A mockumentary following a group of dedicated, underfunded teachers at a Philadelphia public school.",
+   "creators": [
+    "Quinta Brunson"
+   ],
+   "cast": [
+    "Quinta Brunson",
+    "Tyler James Williams",
+    "Janelle James",
+    "Lisa Ann Walter"
+   ],
+   "why": "Warm mockumentary workplace comedy",
+   "wiki": "Abbott Elementary"
+  },
+  {
+   "title": "Fleabag",
+   "type": "TV",
+   "genres": [
+    "Comedy",
+    "Drama"
+   ],
+   "description": "A sharp, grieving, chaotic woman navigates family, sex and guilt in London, often talking straight to the camera.",
+   "creators": [
+    "Phoebe Waller-Bridge"
+   ],
+   "cast": [
+    "Phoebe Waller-Bridge",
+    "Sian Clifford",
+    "Andrew Scott"
+   ],
+   "why": "Two short, perfect seasons",
+   "wiki": "Fleabag"
+  },
+  {
+   "title": "Derry Girls",
+   "type": "TV",
+   "genres": [
+    "Comedy"
+   ],
+   "description": "A group of teenage friends get into scrapes at a Catholic girls' school in 1990s Northern Ireland.",
+   "creators": [
+    "Lisa McGee"
+   ],
+   "cast": [
+    "Saoirse-Monica Jackson",
+    "Nicola Coughlan",
+    "Louisa Harland",
+    "Jamie-Lee O'Donnell"
+   ],
+   "why": "Short, sharp and very funny",
+   "wiki": "Derry Girls"
+  },
+  {
+   "title": "Schitt's Creek",
+   "type": "TV",
+   "genres": [
+    "Comedy"
+   ],
+   "description": "A wealthy family loses everything and has to rebuild their lives in the small town they once bought as a joke.",
+   "creators": [
+    "Eugene Levy",
+    "Daniel Levy"
+   ],
+   "cast": [
+    "Eugene Levy",
+    "Catherine O'Hara",
+    "Daniel Levy",
+    "Annie Murphy"
+   ],
+   "why": "Slow start, huge payoff",
+   "wiki": "Schitt's Creek"
+  },
+  {
+   "title": "The Bear",
+   "type": "TV",
+   "genres": [
+    "Drama",
+    "Comedy"
+   ],
+   "description": "A fine-dining chef comes home to run his late brother's chaotic Chicago sandwich shop.",
+   "creators": [
+    "Christopher Storer"
+   ],
+   "cast": [
+    "Jeremy Allen White",
+    "Ebon Moss-Bachrach",
+    "Ayo Edebiri",
+    "Lionel Boyce"
+   ],
+   "why": "Intense but brilliant, with great \"one more episode\" pull",
+   "wiki": "The Bear (TV series)"
+  },
+  {
+   "title": "Shōgun",
+   "type": "TV",
+   "genres": [
+    "Historical",
+    "Drama"
+   ],
+   "description": "In 1600 Japan, a shipwrecked English navigator is drawn into a deadly power struggle between rival warlords.",
+   "creators": [
+    "Rachel Kondo",
+    "Justin Marks"
+   ],
+   "cast": [
+    "Hiroyuki Sanada",
+    "Cosmo Jarvis",
+    "Anna Sawai",
+    "Tadanobu Asano"
+   ],
+   "why": "Epic historical drama",
+   "wiki": "Shōgun (2024 TV series)"
+  },
+  {
+   "title": "Andor",
+   "type": "TV",
+   "genres": [
+    "Sci-fi",
+    "Thriller"
+   ],
+   "description": "How thief Cassian Andor becomes a rebel in the years before the Rebellion against the Empire.",
+   "creators": [
+    "Tony Gilroy"
+   ],
+   "cast": [
+    "Diego Luna",
+    "Kyle Soller",
+    "Adria Arjona",
+    "Stellan Skarsgård"
+   ],
+   "why": "The best Star Wars there is",
+   "wiki": "Andor (TV series)"
+  },
+  {
+   "title": "The Boys",
+   "type": "TV",
+   "genres": [
+    "Superhero",
+    "Action"
+   ],
+   "description": "A group of vigilantes takes on corrupt celebrity superheroes who abuse their powers.",
+   "creators": [
+    "Eric Kripke"
+   ],
+   "cast": [
+    "Karl Urban",
+    "Jack Quaid",
+    "Antony Starr",
+    "Erin Moriarty"
+   ],
+   "why": "Violent, satirical superhero series",
+   "wiki": "The Boys (TV series)"
+  },
+  {
+   "title": "Good Omens",
+   "type": "TV",
+   "genres": [
+    "Fantasy",
+    "Comedy"
+   ],
+   "description": "An angel and a demon who've grown fond of Earth team up to stop the apocalypse.",
+   "creators": [
+    "Neil Gaiman"
+   ],
+   "cast": [
+    "Michael Sheen",
+    "David Tennant",
+    "Sam Taylor Buck",
+    "Jon Hamm"
+   ],
+   "why": "An angel and a demon in a whimsical buddy comedy",
+   "wiki": "Good Omens (TV series)"
+  },
+  {
+   "title": "Blue Eye Samurai",
+   "type": "TV",
+   "genres": [
+    "Animation",
+    "Action"
+   ],
+   "description": "In Edo-era Japan, a mixed-race sword master hides their identity while hunting for revenge.",
+   "creators": [
+    "Amber Noizumi",
+    "Michael Green"
+   ],
+   "cast": [
+    "Maya Erskine",
+    "George Takei",
+    "Masi Oka",
+    "Cary-Hiroyuki Tagawa"
+   ],
+   "why": "Gorgeous animated revenge epic",
+   "wiki": "Blue Eye Samurai"
+  },
+  {
+   "title": "The Great British Bake Off",
+   "type": "TV",
+   "genres": [
+    "Reality"
+   ],
+   "description": "Amateur bakers compete in a tent in the English countryside, facing a new baking challenge each week.",
+   "creators": [],
+   "cast": [
+    "Paul Hollywood",
+    "Prue Leith",
+    "Noel Fielding",
+    "Alison Hammond"
+   ],
+   "why": "Ultimate low-stakes cosy viewing",
+   "wiki": "The Great British Bake Off"
+  },
+  {
+   "title": "Knives Out",
+   "type": "Movie",
+   "genres": [
+    "Mystery",
+    "Comedy"
+   ],
+   "description": "Detective Benoit Blanc investigates the death of a wealthy crime novelist, and every member of his family is a suspect.",
+   "creators": [
+    "Rian Johnson"
+   ],
+   "cast": [
+    "Daniel Craig",
+    "Chris Evans",
+    "Ana de Armas",
+    "Jamie Lee Curtis"
+   ],
+   "why": "The original, still the best",
+   "wiki": "Knives Out"
+  },
+  {
+   "title": "Glass Onion: A Knives Out Mystery",
+   "type": "Movie",
+   "genres": [
+    "Mystery",
+    "Comedy"
+   ],
+   "description": "Detective Benoit Blanc joins a tech billionaire's murder-mystery weekend on a private Greek island, and a real murder follows.",
+   "creators": [
+    "Rian Johnson"
+   ],
+   "cast": [
+    "Daniel Craig",
+    "Edward Norton",
+    "Janelle Monáe",
+    "Kathryn Hahn"
+   ],
+   "why": "Bright, twisty whodunnit",
+   "wiki": "Glass Onion: A Knives Out Mystery"
+  },
+  {
+   "title": "Paddington 2",
+   "type": "Movie",
+   "genres": [
+    "Family",
+    "Comedy"
+   ],
+   "description": "Paddington takes odd jobs to buy a special present for Aunt Lucy, and ends up framed for stealing it.",
+   "creators": [
+    "Paul King"
+   ],
+   "cast": [
+    "Hugh Bonneville",
+    "Sally Hawkins",
+    "Brendan Gleeson",
+    "Julie Walters"
+   ],
+   "why": "The most wholesome film ever made",
+   "wiki": "Paddington 2"
+  },
+  {
+   "title": "The Grand Budapest Hotel",
+   "type": "Movie",
+   "genres": [
+    "Comedy",
+    "Adventure"
+   ],
+   "description": "A legendary hotel concierge and his loyal lobby boy are caught up in the theft of a priceless painting and a family fortune.",
+   "creators": [
+    "Wes Anderson"
+   ],
+   "cast": [
+    "Ralph Fiennes",
+    "F. Murray Abraham",
+    "Mathieu Amalric",
+    "Adrien Brody"
+   ],
+   "why": "Whimsical caper",
+   "wiki": "The Grand Budapest Hotel"
+  },
+  {
+   "title": "Inception",
+   "type": "Movie",
+   "genres": [
+    "Sci-fi",
+    "Thriller"
+   ],
+   "description": "A thief who steals secrets from people's dreams is offered one last job: planting an idea instead.",
+   "creators": [
+    "Christopher Nolan"
+   ],
+   "cast": [
+    "Leonardo DiCaprio",
+    "Ken Watanabe",
+    "Joseph Gordon-Levitt",
+    "Marion Cotillard"
+   ],
+   "why": "Nolan, the heist one",
+   "wiki": "Inception"
+  },
+  {
+   "title": "Interstellar",
+   "type": "Movie",
+   "genres": [
+    "Sci-fi",
+    "Drama"
+   ],
+   "description": "With Earth dying, a former pilot leads a mission through a wormhole to find humanity a new home.",
+   "creators": [
+    "Christopher Nolan"
+   ],
+   "cast": [
+    "Matthew McConaughey",
+    "Anne Hathaway",
+    "Jessica Chastain",
+    "Bill Irwin"
+   ],
+   "why": "Nolan, the emotional one",
+   "wiki": "Interstellar (film)"
+  },
+  {
+   "title": "Mad Max: Fury Road",
+   "type": "Movie",
+   "genres": [
+    "Action",
+    "Sci-fi"
+   ],
+   "description": "In a desert wasteland, Max joins Furiosa on a high-speed escape from a tyrannical warlord.",
+   "creators": [
+    "George Miller"
+   ],
+   "cast": [
+    "Tom Hardy",
+    "Charlize Theron",
+    "Nicholas Hoult",
+    "Hugh Keays-Byrne"
+   ],
+   "why": "Two hours of pure momentum",
+   "wiki": "Mad Max: Fury Road"
+  },
+  {
+   "title": "Get Out",
+   "type": "Movie",
+   "genres": [
+    "Horror",
+    "Thriller"
+   ],
+   "description": "A young Black man's weekend visit to his white girlfriend's family becomes increasingly sinister.",
+   "creators": [
+    "Jordan Peele"
+   ],
+   "cast": [
+    "Daniel Kaluuya",
+    "Allison Williams",
+    "Bradley Whitford",
+    "Caleb Landry Jones"
+   ],
+   "why": "Smart horror with social bite",
+   "wiki": "Get Out"
+  },
+  {
+   "title": "Past Lives",
+   "type": "Movie",
+   "genres": [
+    "Romance",
+    "Drama"
+   ],
+   "description": "Two childhood sweethearts, separated when one emigrates from Korea, reunite in New York twenty years later.",
+   "creators": [
+    "Celine Song"
+   ],
+   "cast": [
+    "Greta Lee",
+    "Teo Yoo",
+    "John Magaro"
+   ],
+   "why": "Quiet, beautiful romance",
+   "wiki": "Past Lives (film)"
+  },
+  {
+   "title": "La La Land",
+   "type": "Movie",
+   "genres": [
+    "Musical",
+    "Romance"
+   ],
+   "description": "A jazz pianist and an aspiring actress fall in love while chasing their dreams in Los Angeles.",
+   "creators": [
+    "Damien Chazelle"
+   ],
+   "cast": [
+    "Ryan Gosling",
+    "Emma Stone",
+    "John Legend",
+    "Rosemarie DeWitt"
+   ],
+   "why": "Musical romance",
+   "wiki": "La La Land"
+  },
+  {
+   "title": "Up",
+   "type": "Movie",
+   "genres": [
+    "Animation",
+    "Family"
+   ],
+   "description": "A grumpy widower ties thousands of balloons to his house to fly to South America, with a young stowaway aboard.",
+   "creators": [
+    "Pete Docter"
+   ],
+   "cast": [
+    "Ed Asner",
+    "Christopher Plummer",
+    "Jordan Nagai",
+    "Bob Peterson"
+   ],
+   "why": "Have tissues ready for the first 10 minutes",
+   "wiki": "Up (2009 film)"
+  },
+  {
+   "title": "The Princess Bride",
+   "type": "Movie",
+   "genres": [
+    "Fantasy",
+    "Adventure",
+    "Romance"
+   ],
+   "description": "A grandfather reads his grandson a fairy tale of true love, pirates, giants and sword fights.",
+   "creators": [
+    "Rob Reiner"
+   ],
+   "cast": [
+    "Cary Elwes",
+    "Mandy Patinkin",
+    "Chris Sarandon",
+    "Christopher Guest"
+   ],
+   "why": "A classic that everyone loves",
+   "wiki": "The Princess Bride (film)"
+  },
+  {
+   "title": "Hunt for the Wilderpeople",
+   "type": "Movie",
+   "genres": [
+    "Comedy",
+    "Adventure"
+   ],
+   "description": "A defiant city kid and his grumpy foster uncle become the target of a national manhunt in the New Zealand bush.",
+   "creators": [
+    "Taika Waititi"
+   ],
+   "cast": [
+    "Sam Neill",
+    "Julian Dennison",
+    "Rhys Darby",
+    "Rima Te Wiata"
+   ],
+   "why": "A Taika Waititi gem",
+   "wiki": "Hunt for the Wilderpeople"
+  },
+  {
+   "title": "Zootopia",
+   "type": "Movie",
+   "genres": [
+    "Animation",
+    "Comedy"
+   ],
+   "description": "A rookie bunny cop and a con-artist fox uncover a conspiracy in a city of animals.",
+   "creators": [
+    "Byron Howard",
+    "Rich Moore"
+   ],
+   "cast": [
+    "Ginnifer Goodwin",
+    "Jason Bateman",
+    "Idris Elba",
+    "Jenny Slate"
+   ],
+   "why": "Clever, funny buddy-cop animation",
+   "wiki": "Zootopia"
+  },
+  {
+   "title": "Top Gun: Maverick",
+   "type": "Movie",
+   "genres": [
+    "Action",
+    "Drama"
+   ],
+   "description": "Decades on, Maverick returns to train a team of elite young pilots for a near-impossible mission.",
+   "creators": [
+    "Joseph Kosinski"
+   ],
+   "cast": [
+    "Tom Cruise",
+    "Miles Teller",
+    "Jennifer Connelly",
+    "Jon Hamm"
+   ],
+   "why": "Big crowd-pleaser",
+   "wiki": "Top Gun: Maverick"
+  },
+  {
+   "title": "Crazy, Stupid, Love",
+   "type": "Movie",
+   "genres": [
+    "Rom-com"
+   ],
+   "description": "A newly separated dad learns how to date again from a smooth-talking ladies' man.",
+   "creators": [
+    "Glenn Ficarra",
+    "John Requa"
+   ],
+   "cast": [
+    "Steve Carell",
+    "Ryan Gosling",
+    "Julianne Moore",
+    "Emma Stone"
+   ],
+   "why": "Funny and romantic, with a great twist",
+   "wiki": "Crazy, Stupid, Love"
+  },
+  {
+   "title": "KPop Demon Hunters",
+   "type": "Movie",
+   "genres": [
+    "Animation",
+    "Musical",
+    "Action"
+   ],
+   "description": "A K-pop girl group secretly uses their voices to protect fans from demons, until a rival boy band shows up.",
+   "creators": [
+    "Maggie Kang",
+    "Chris Appelhans"
+   ],
+   "cast": [
+    "Arden Cho",
+    "Ahn Hyo-seop",
+    "May Hong",
+    "Ji-young Yoo"
+   ],
+   "why": "Animated, catchy, way better than it sounds",
+   "wiki": "KPop Demon Hunters"
+  }
+ ]
+}
