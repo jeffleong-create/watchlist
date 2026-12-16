@@ -5,7 +5,7 @@ import os
 import re
 import subprocess
 
-from .config import GENRES
+from .config import FREE_EXTRA, FREE_SERVICES, GENRES, PAID_SERVICES
 
 PROMPTS = os.path.join(os.path.dirname(__file__), "prompts")
 TOOLS = "WebSearch,WebFetch,ToolSearch"
@@ -13,8 +13,12 @@ TOOLS = "WebSearch,WebFetch,ToolSearch"
 
 def _prompt(cfg, name, **extra):
     text = open(os.path.join(PROMPTS, name), encoding="utf-8").read()
-    examples = list(dict.fromkeys(cfg["my_services"] + cfg.free)) or ["Netflix", "Prime Video"]
-    values = {"REGION_NAME": cfg.region_name, "JW": cfg["region"], "SERVICE_EXAMPLES": ", ".join(examples),
+    region = cfg["region"]
+    fta = FREE_SERVICES.get(region, []) or cfg.free
+    examples = list(dict.fromkeys(cfg["my_services"] + PAID_SERVICES.get(region, []) + cfg.free + fta
+                                  + FREE_EXTRA.get(region, []))) or ["Netflix", "Prime Video"]
+    values = {"REGION_NAME": cfg.region_name, "JW": region, "SERVICE_EXAMPLES": ", ".join(examples),
+              "FREE_TO_AIR": ", ".join(fta) or "the free-to-air broadcasters' own apps",
               "GENRES": ", ".join(GENRES), **extra}
     for k, v in values.items(): text = text.replace("{" + k + "}", str(v))
     return text
@@ -33,6 +37,15 @@ def one(cfg, title, kind):
     """Details for a single newly added title."""
     data, _ = _run(cfg, _prompt(cfg, "enrich.txt", TITLE=title, TYPE=kind), timeout=600)
     return data
+
+
+def suggest(cfg, liked, disliked, exclude, n=5):
+    """New recommendations from the person's ratings. Returns a list of title dicts."""
+    fmt = lambda xs: "\n".join(f"- {t}" for t in xs) or "- (nothing yet)"
+    prompt = _prompt(cfg, "suggest.txt", N=n, LIKED=fmt(liked), DISLIKED=fmt(disliked), EXCLUDE="; ".join(exclude),
+                     MY_SERVICES=", ".join(cfg["my_services"]) or "any service", FREE_SERVICES=", ".join(cfg.free) or "none")
+    data, _ = _run(cfg, prompt, timeout=1800, tools=TOOLS + ",Agent")
+    return data if isinstance(data, list) else data.get("titles", [])
 
 
 def weekly(cfg, titles):

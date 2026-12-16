@@ -5,8 +5,11 @@
   python3 -m watchlist update             weekly streaming check now  [--dry-run] [--limit N]
   python3 -m watchlist install-services   macOS: keep the web app running + schedule the weekly check
   python3 -m watchlist uninstall-services
+  python3 -m watchlist suggest            add fresh suggestions now (automatic: kept topped up to 100)
   python3 -m watchlist refresh-formulas   after changing your services in ~/.watchlist/config.json
   python3 -m watchlist status
+  python3 -m watchlist publish-setup      put a read-only copy online (Cloudflare Pages or Netlify, free)
+  python3 -m watchlist publish            republish now (normally automatic)
 """
 import argparse
 import datetime
@@ -18,7 +21,7 @@ import sys
 import textwrap
 
 from . import config as config_mod
-from . import lookup, sheet
+from . import lookup, publish, sheet, suggest
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABEL_WEB, LABEL_UPDATE = "com.watchlist.app.web", "com.watchlist.app.update"
@@ -193,7 +196,7 @@ def cmd_update(args):
     if not cfg.claude: return notify(cfg, "Skipped: Claude Code isn't installed")
     if not os.path.exists(cfg.sheet): return notify(cfg, f"Skipped: spreadsheet not found at {cfg.sheet}")
     if sheet.excel_open(cfg): return notify(cfg, "Skipped: the spreadsheet is open in Excel. Close it and run the update again")
-    try: titles = sheet.unwatched(cfg, args.limit)
+    try: titles = sheet.unwatched(cfg, args.limit, args.all)
     except PermissionError: return notify(cfg, "Failed: macOS blocked access to the spreadsheet. See README (Full Disk Access)")
     if not titles: return notify(cfg, "Nothing to check, everything is watched")
     try: results, raw = lookup.weekly(cfg, titles)
@@ -202,7 +205,55 @@ def cmd_update(args):
     with open(run_file, "w", encoding="utf-8") as f: f.write(raw)
     for old in sorted(os.listdir(cfg.runs_dir))[:-12]: os.remove(os.path.join(cfg.runs_dir, old))
     if sheet.excel_open(cfg): return notify(cfg, "Skipped: the spreadsheet was opened during the check. Run the update again")
-    notify(cfg, sheet.apply_weekly(cfg, results, args.dry_run))
+    notify(cfg, sheet.apply_weekly(cfg, results, args.dry_run, args.all))
+    if not args.dry_run and suggest.due(cfg):
+        try: suggest.run(cfg, log=log)
+        except Exception as e: log(f"suggestions failed: {e}")
+    if publish.enabled(cfg) and not args.dry_run:
+        try: log(publish.deploy(cfg))
+        except Exception as e: log(f"publish failed: {e}")
+
+
+def cmd_publish_setup(args):
+    import getpass
+    cfg = config_mod.load()
+    which = args.provider or ask("Host: cloudflare (recommended, generous free plan) or netlify", "cloudflare").lower()
+    if which == "cloudflare":
+        print("Publish a read-only copy of your watchlist on Cloudflare Pages (free).\n"
+              "1. Sign up / log in at https://dash.cloudflare.com\n"
+              "2. Profile icon → My Profile → API Tokens → Create Token → Custom token → Get started\n"
+              "3. Permissions: Account · Cloudflare Pages · Edit. Account resources: your account. Create it.\n"
+              "4. Paste it below (it won't be shown, and is saved only on this computer)\n")
+        if not publish.find_node(): sys.exit("Cloudflare publishing needs Node.js installed (https://nodejs.org).")
+    else:
+        print("Publish a read-only copy of your watchlist on Netlify (free plan has a monthly deploy allowance).\n"
+              "1. Sign up / log in at https://app.netlify.com\n"
+              "2. Avatar → User settings → Applications → Personal access tokens → New access token\n"
+              "3. Paste it below (it won't be shown, and is saved only on this computer)\n")
+    token = args.token or getpass.getpass(f"{which.title()} access token: ").strip()
+    if not token: sys.exit("No token entered.")
+    suffix = "pages.dev" if which == "cloudflare" else "netlify.app"
+    name = args.name or ask(f"Site name (becomes <name>.{suffix})", (cfg.get("publish") or {}).get("name") or "my-watchlist")
+    site = publish.create_cf_project(cfg, token, name) if which == "cloudflare" else {**publish.create_site(cfg, token, name), "provider": "netlify"}
+    tf = publish.token_file(cfg, which)
+    with open(os.open(tf, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(token)
+    cfg["publish"] = site; config_mod.save(cfg)
+    print(f"✓ Site ready: {site['url']}")
+    print(publish.deploy(cfg))
+    print("It republishes automatically after changes (restart the app: python3 -m watchlist install-services).")
+
+
+def cmd_publish(args):
+    cfg = config_mod.load()
+    if not publish.enabled(cfg): sys.exit("Not set up yet. Run: python3 -m watchlist publish-setup")
+    print(publish.deploy(cfg))
+
+
+def cmd_suggest(args):
+    cfg = config_mod.load()
+    if not cfg.claude: sys.exit("Suggestions need Claude Code installed.")
+    added = suggest.run(cfg, args.n, log=log)
+    if added and publish.enabled(cfg): log(publish.deploy(cfg))
 
 
 def cmd_refresh_formulas(args):
@@ -232,10 +283,17 @@ def main():
     s.set_defaults(fn=cmd_setup)
     s = sub.add_parser("serve"); s.add_argument("--port", type=int); s.set_defaults(fn=cmd_serve)
     s = sub.add_parser("update"); s.add_argument("--dry-run", action="store_true"); s.add_argument("--limit", type=int)
+    s.add_argument("--all", action="store_true", help="also re-check watched titles")
     s.set_defaults(fn=cmd_update)
     sub.add_parser("install-services").set_defaults(fn=cmd_install_services)
     sub.add_parser("uninstall-services").set_defaults(fn=cmd_uninstall_services)
     sub.add_parser("refresh-formulas").set_defaults(fn=cmd_refresh_formulas)
+    s = sub.add_parser("suggest", help="add fresh suggestions based on your ratings now"); s.add_argument("--n", type=int, default=5)
+    s.set_defaults(fn=cmd_suggest)
+    s = sub.add_parser("publish-setup", help="publish a public read-only website (Cloudflare Pages or Netlify)")
+    s.add_argument("--name"); s.add_argument("--provider", choices=["cloudflare", "netlify"])
+    s.add_argument("--token", help=argparse.SUPPRESS); s.set_defaults(fn=cmd_publish_setup)
+    sub.add_parser("publish", help="republish the public website now").set_defaults(fn=cmd_publish)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     args = p.parse_args()
     args.fn(args)

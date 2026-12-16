@@ -19,6 +19,19 @@ FREE_SERVICES = {
     "us": ["Tubi", "Pluto TV", "The Roku Channel", "PBS"],
     "ca": ["CBC Gem", "Tubi", "Pluto TV"],
 }
+# Paid streaming per region, so lookups report every service a title is on, not just the ones you pay for
+PAID_SERVICES = {
+    "au": ["Netflix", "Stan", "Disney+", "Prime Video", "Binge", "Foxtel Now", "Paramount+", "Apple TV+", "HBO Max",
+           "BritBox", "Hayu", "Shudder", "MUBI", "AMC+", "Crunchyroll"],
+    "nz": ["Netflix", "Neon", "Disney+", "Prime Video", "Apple TV+", "Sky Go", "BritBox", "Hayu", "MUBI"],
+    "uk": ["Netflix", "Disney+", "Prime Video", "Apple TV+", "NOW", "Paramount+", "BritBox", "Hayu", "MUBI", "Discovery+"],
+    "ie": ["Netflix", "Disney+", "Prime Video", "Apple TV+", "NOW", "Paramount+", "MUBI"],
+    "us": ["Netflix", "Hulu", "Disney+", "Prime Video", "Max", "Peacock", "Paramount+", "Apple TV+", "MUBI", "AMC+"],
+    "ca": ["Netflix", "Crave", "Disney+", "Prime Video", "Apple TV+", "Paramount+", "MUBI"],
+}
+# Free ad-supported apps beyond the broadcasters above
+FREE_EXTRA = {"au": ["Tubi", "Kanopy", "Beamafilm", "Pluto TV", "Plex"], "nz": ["Tubi", "Kanopy"], "uk": ["Tubi", "Pluto TV"],
+              "ie": ["Tubi", "Pluto TV"], "us": ["Kanopy", "Hoopla", "Plex"], "ca": ["Kanopy", "Hoopla", "Plex"]}
 GENRES = ["Action", "Adventure", "Animation", "Comedy", "Crime", "Drama", "Family", "Fantasy", "Historical", "Horror",
           "Musical", "Mystery", "Reality", "Rom-com", "Romance", "Sci-fi", "Sports", "Superhero", "Teen", "Thriller"]
 
@@ -33,6 +46,9 @@ DEFAULTS = {
     "weekly_update": {"enabled": True, "weekday": 1, "hour": 9},    # weekday: 0=Sun … 6=Sat
     "claude_path": None,                        # None = auto-detect
     "python": None,                             # interpreter used by the background services
+    "tile_order": [],                           # header tile order, set by dragging tiles on the page
+    "card_order": [],                           # titles in your own order, set by dragging cards (Sort: My order)
+    "publish": {},                              # Netlify site for the public read-only copy (see publish.py)
 }
 
 

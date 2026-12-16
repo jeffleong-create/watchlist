@@ -21,7 +21,8 @@
     "Phil Dunster"
    ],
    "why": "The ultimate feel-good comedy (needs an Apple TV+ sub, which has a free trial)",
-   "wiki": "Ted Lasso"
+   "wiki": "Ted Lasso",
+   "snacks": "Homemade shortbread biscuits (Ted's famous box) · A proper cup of tea, milk in"
   },
   {
    "title": "Only Murders in the Building",
@@ -41,7 +42,8 @@
     "Aaron Dominguez"
    ],
    "why": "Cosy murder-mystery comedy, very easy to binge",
-   "wiki": "Only Murders in the Building"
+   "wiki": "Only Murders in the Building",
+   "snacks": "New York bagels with lox and cream cheese · A dirty martini"
   },
   {
    "title": "Abbott Elementary",
@@ -60,7 +62,8 @@
     "Lisa Ann Walter"
    ],
    "why": "Warm mockumentary workplace comedy",
-   "wiki": "Abbott Elementary"
+   "wiki": "Abbott Elementary",
+   "snacks": "Philly soft pretzels with mustard · Cherry water ice"
   },
   {
    "title": "Fleabag",
@@ -79,7 +82,8 @@
     "Andrew Scott"
    ],
    "why": "Two short, perfect seasons",
-   "wiki": "Fleabag"
+   "wiki": "Fleabag",
+   "snacks": "A slice of carrot cake from a little café · A gin and tonic"
   },
   {
    "title": "Derry Girls",
@@ -98,7 +102,8 @@
     "Jamie-Lee O'Donnell"
    ],
    "why": "Short, sharp and very funny",
-   "wiki": "Derry Girls"
+   "wiki": "Derry Girls",
+   "snacks": "Tayto crisps and a plate of scones · A can of Coke (or a cup of tea, Ma)"
   },
   {
    "title": "Schitt's Creek",
@@ -118,7 +123,8 @@
     "Annie Murphy"
    ],
    "why": "Slow start, huge payoff",
-   "wiki": "Schitt's Creek"
+   "wiki": "Schitt's Creek",
+   "snacks": "Cheesy enchiladas (fold in the cheese!) · A glass of rosé"
   },
   {
    "title": "The Bear",
@@ -138,7 +144,8 @@
     "Lionel Boyce"
    ],
    "why": "Intense but brilliant, with great \"one more episode\" pull",
-   "wiki": "The Bear (TV series)"
+   "wiki": "The Bear (TV series)",
+   "snacks": "Chicago Italian beef sandwiches, dipped · A San Pellegrino (yes, chef)"
   },
   {
    "title": "Shōgun",
@@ -159,7 +166,8 @@
     "Tadanobu Asano"
    ],
    "why": "Epic historical drama",
-   "wiki": "Shōgun (2024 TV series)"
+   "wiki": "Shōgun (2024 TV series)",
+   "snacks": "A bento of onigiri, grilled fish and pickles · Warm sake or green tea"
   },
   {
    "title": "Andor",
@@ -179,7 +187,8 @@
     "Stellan Skarsgård"
    ],
    "why": "The best Star Wars there is",
-   "wiki": "Andor (TV series)"
+   "wiki": "Andor (TV series)",
+   "snacks": "A hearty stew with dark bread · A dark ale"
   },
   {
    "title": "The Boys",
@@ -199,7 +208,8 @@
     "Erin Moriarty"
    ],
    "why": "Violent, satirical superhero series",
-   "wiki": "The Boys (TV series)"
+   "wiki": "The Boys (TV series)",
+   "snacks": "A bucket of fried chicken · A tall glass of milk, Homelander-style"
   },
   {
    "title": "Good Omens",
@@ -219,7 +229,8 @@
     "Jon Hamm"
    ],
    "why": "An angel and a demon in a whimsical buddy comedy",
-   "wiki": "Good Omens (TV series)"
+   "wiki": "Good Omens (TV series)",
+   "snacks": "Crêpes at the Ritz · A bottle of red wine, shared by an angel and a demon"
   },
   {
    "title": "Blue Eye Samurai",
@@ -240,7 +251,8 @@
     "Cary-Hiroyuki Tagawa"
    ],
    "why": "Gorgeous animated revenge epic",
-   "wiki": "Blue Eye Samurai"
+   "wiki": "Blue Eye Samurai",
+   "snacks": "Yakitori skewers · Warm sake"
   },
   {
    "title": "The Great British Bake Off",
@@ -257,7 +269,8 @@
     "Alison Hammond"
    ],
    "why": "Ultimate low-stakes cosy viewing",
-   "wiki": "The Great British Bake Off"
+   "wiki": "The Great British Bake Off",
+   "snacks": "A slice of Victoria sponge · A pot of English breakfast tea"
   },
   {
    "title": "Knives Out",
@@ -277,7 +290,8 @@
     "Jamie Lee Curtis"
    ],
    "why": "The original, still the best",
-   "wiki": "Knives Out"
+   "wiki": "Knives Out",
+   "snacks": "Glazed doughnuts (with a doughnut hole) · A glass of bourbon"
   },
   {
    "title": "Glass Onion: A Knives Out Mystery",
@@ -297,7 +311,8 @@
     "Kathryn Hahn"
    ],
    "why": "Bright, twisty whodunnit",
-   "wiki": "Glass Onion: A Knives Out Mystery"
+   "wiki": "Glass Onion: A Knives Out Mystery",
+   "snacks": "Greek mezze: olives, feta and spanakopita · An Aperol spritz"
   },
   {
    "title": "Paddington 2",
@@ -317,7 +332,8 @@
     "Julie Walters"
    ],
    "why": "The most wholesome film ever made",
-   "wiki": "Paddington 2"
+   "wiki": "Paddington 2",
+   "snacks": "Marmalade sandwiches · A mug of cocoa"
   },
   {
    "title": "The Grand Budapest Hotel",
@@ -337,7 +353,8 @@
     "Adrien Brody"
    ],
    "why": "Whimsical caper",
-   "wiki": "The Grand Budapest Hotel"
+   "wiki": "The Grand Budapest Hotel",
+   "snacks": "Pastel choux pastries, Mendl's-style · A pot of hot chocolate"
   },
   {
    "title": "Inception",
@@ -357,7 +374,8 @@
     "Marion Cotillard"
    ],
    "why": "Nolan, the heist one",
-   "wiki": "Inception"
+   "wiki": "Inception",
+   "snacks": "Layered tiramisu · An espresso martini"
   },
   {
    "title": "Interstellar",
@@ -377,7 +395,8 @@
     "Bill Irwin"
    ],
    "why": "Nolan, the emotional one",
-   "wiki": "Interstellar (film)"
+   "wiki": "Interstellar (film)",
+   "snacks": "Corn on the cob, a nod to the farm · A cold beer on the porch"
   },
   {
    "title": "Mad Max: Fury Road",
@@ -397,7 +416,8 @@
     "Hugh Keays-Byrne"
    ],
    "why": "Two hours of pure momentum",
-   "wiki": "Mad Max: Fury Road"
+   "wiki": "Mad Max: Fury Road",
+   "snacks": "Spicy beef jerky · Ice-cold water (don't get addicted to it)"
   },
   {
    "title": "Get Out",
@@ -417,7 +437,8 @@
     "Caleb Landry Jones"
    ],
    "why": "Smart horror with social bite",
-   "wiki": "Get Out"
+   "wiki": "Get Out",
+   "snacks": "Froot Loops, served separately · A glass of milk with a straw"
   },
   {
    "title": "Past Lives",
@@ -436,7 +457,8 @@
     "John Magaro"
    ],
    "why": "Quiet, beautiful romance",
-   "wiki": "Past Lives (film)"
+   "wiki": "Past Lives (film)",
+   "snacks": "Kimbap and Korean snacks · A bottle of soju to share"
   },
   {
    "title": "La La Land",
@@ -456,7 +478,8 @@
     "Rosemarie DeWitt"
    ],
    "why": "Musical romance",
-   "wiki": "La La Land"
+   "wiki": "La La Land",
+   "snacks": "Croissants from Mia's café · A glass of red at the jazz club"
   },
   {
    "title": "Up",
@@ -476,7 +499,8 @@
     "Bob Peterson"
    ],
    "why": "Have tissues ready for the first 10 minutes",
-   "wiki": "Up (2009 film)"
+   "wiki": "Up (2009 film)",
+   "snacks": "A bar of chocolate (Kevin's favourite) · A grape soda (Ellie's badge)"
   },
   {
    "title": "The Princess Bride",
@@ -497,7 +521,8 @@
     "Christopher Guest"
    ],
    "why": "A classic that everyone loves",
-   "wiki": "The Princess Bride (film)"
+   "wiki": "The Princess Bride (film)",
+   "snacks": "An MLT: mutton, lettuce and tomato sandwich · A glass of wine (iocane-free)"
   },
   {
    "title": "Hunt for the Wilderpeople",
@@ -517,7 +542,8 @@
     "Rima Te Wiata"
    ],
    "why": "A Taika Waititi gem",
-   "wiki": "Hunt for the Wilderpeople"
+   "wiki": "Hunt for the Wilderpeople",
+   "snacks": "Sausages off the barbie and hot chips · A Lemon & Paeroa"
   },
   {
    "title": "Zootopia",
@@ -538,7 +564,8 @@
     "Jenny Slate"
    ],
    "why": "Clever, funny buddy-cop animation",
-   "wiki": "Zootopia"
+   "wiki": "Zootopia",
+   "snacks": "Carrot cake · A blueberry smoothie"
   },
   {
    "title": "Top Gun: Maverick",
@@ -558,7 +585,8 @@
     "Jon Hamm"
    ],
    "why": "Big crowd-pleaser",
-   "wiki": "Top Gun: Maverick"
+   "wiki": "Top Gun: Maverick",
+   "snacks": "Burgers and fries at the Hard Deck · A cold beer"
   },
   {
    "title": "Crazy, Stupid, Love",
@@ -578,7 +606,8 @@
     "Emma Stone"
    ],
    "why": "Funny and romantic, with a great twist",
-   "wiki": "Crazy, Stupid, Love"
+   "wiki": "Crazy, Stupid, Love",
+   "snacks": "Fancy bar snacks · An Old Fashioned"
   },
   {
    "title": "KPop Demon Hunters",
@@ -600,7 +629,8 @@
     "Ji-young Yoo"
    ],
    "why": "Animated, catchy, way better than it sounds",
-   "wiki": "KPop Demon Hunters"
+   "wiki": "KPop Demon Hunters",
+   "snacks": "Korean fried chicken and tteokbokki · A banana milk"
   }
  ]
 }

@@ -1,0 +1,33 @@
+Recommend {N} movies or TV shows for someone in {REGION_NAME}, based on their ratings.
+
+They LOVED / rated highly:
+{LIKED}
+
+They did NOT enjoy:
+{DISLIKED}
+
+Do NOT suggest anything in this list (already on their list, watched, or suggested before and passed over):
+{EXCLUDE}
+
+Rules:
+- Mix TV and movies. Only titles already released, ideally streaming in {REGION_NAME} on one of: {MY_SERVICES} (free services are fine too: {FREE_SERVICES}).
+- Prefer well-reviewed titles that genuinely match their taste, not just the obvious most-popular ones.
+- For each, check the details on the web (JustWatch https://www.justwatch.com/{JW}/ for streaming, IMDb, Letterboxd). Use WebSearch/WebFetch, loading them with ToolSearch first if needed.
+
+For each title return:
+- "title", "type" ("Movie" or "TV")
+- "because": the 1-2 titles from their LOVED list it's most like
+- "why": one short sentence on why they'd like it, e.g. "Twisty ensemble whodunnit like Knives Out"
+- "services": streaming services in {REGION_NAME} (common names, e.g. {SERVICE_EXAMPLES}); [] if rent/buy only
+- "genres": 1-3 from: {GENRES}
+- "imdb": IMDb rating out of 10
+- "letterboxd": the Letterboxd average out of 5 for movies AND TV (letterboxd.com/film/<slug>/; Letterboxd lists many series and miniseries, often per season, so for TV use the show's page or its first season). Letterboxd lists films and some series (mostly miniseries), so null is normal for many shows. When a film already has the name, the page has the year added (e.g. letterboxd.com/film/normal-people-2020/). For TV, only use a page whose TMDb link (bottom of the page) is themoviedb.org/tv/..., since many same-name pages are films. Use null if there isn't one.
+- "description": spoiler-free, 1-2 sentences, max ~30 words
+- "directors": movie director(s) or TV creator(s)
+- "cast": up to 4 key cast
+- "snacks": a fun themed snack + drink pairing, formatted "food · drink", max ~15 words
+
+Output ONLY this, with no other text:
+<<<JSON
+[{"title": "…", "type": "Movie", "because": ["…"], "why": "…", "services": ["…"], "genres": ["…"], "imdb": 7.8, "letterboxd": 3.9, "description": "…", "directors": ["…"], "cast": ["…"], "snacks": "… · …"}]
+JSON>>>

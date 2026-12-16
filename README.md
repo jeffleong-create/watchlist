@@ -6,14 +6,20 @@ Excel spreadsheet that you own. Keep it on your computer or in Google Drive, Dro
 Numbers or Google Sheets.
 
 - **Browse** by who it's for, genre, TV or movie, and what's on your services or free to stream. Sort by IMDb,
-  Letterboxd or your own rating, and search by title, actor or director.
+  Letterboxd or your own rating, and search by title, actor or director. Each title lists every service it's on in your
+  country (paid, free-to-air and free apps), whether or not you subscribe.
+- **Arrange** it your way: drag the tiles along the top, and drag titles by their poster into your own order.
 - **Track** what you've watched, give it 1–5 stars (half stars OK) and a separate 👍 / 👎.
 - **Add** a title from the page. The poster is found automatically, and with Claude Code installed so are the
   streaming services, genre, IMDb/Letterboxd ratings, a short description and the cast.
 - **Weekly check** (optional, needs Claude Code): every week it re-checks where your unwatched titles are streaming,
   flags anything leaving soon, and sends a notification of what changed.
+- **Suggestions** (optional, needs Claude Code): picks based on your ratings, kept topped up to 100 and refreshed as
+  your taste changes. Suggestions you haven't touched are swapped for new ones over time.
+- **Share** (optional): publish a read-only copy as a free website on Cloudflare Pages or Netlify.
 
-Everything runs on your own computer. The page is only reachable from your machine, at `http://localhost:8765`.
+Everything runs on your own computer. The page is only reachable from your machine, at `http://localhost:8765`,
+unless you choose to publish a read-only copy (see below).
 
 ## Requirements
 
@@ -67,6 +73,9 @@ The helper only runs this app. Keeping the spreadsheet in `~/Watchlist/` (the de
 |---|---|
 | Open the app | http://localhost:8765 |
 | Run the weekly check now | `python3 -m watchlist update` (add `--dry-run --limit 3` to test without saving) |
+| Re-check everything, watched titles too | `python3 -m watchlist update --all` |
+| Add suggestions now | `python3 -m watchlist suggest --n 10` |
+| Publish the read-only site now | `python3 -m watchlist publish` |
 | See your settings | `python3 -m watchlist status` |
 | Stop / start background services | `python3 -m watchlist uninstall-services` / `install-services` |
 | Logs | `~/.watchlist/watchlist.log` |
@@ -105,6 +114,16 @@ then `python3 -m watchlist install-services` to restart the app.
 **Wrong poster?** Add the exact Wikipedia article to `~/.watchlist/posters_overrides.json`, e.g.
 `{"Fresh": "Fresh (2022 film)"}`, delete that title from `~/.watchlist/posters.json`, and reload the page.
 
+## Sharing a read-only copy online
+
+```bash
+python3 -m watchlist publish-setup        # asks for Cloudflare (recommended) or Netlify, and an access token
+```
+
+This creates a website such as `https://my-watchlist.pages.dev` showing your list, posters, ratings and where things
+are streaming. Nobody can edit it. After that it republishes automatically after changes (at most once an hour) and
+after each weekly check. Cloudflare needs [Node.js](https://nodejs.org). The token is saved only in `~/.watchlist/`.
+
 ## Several people on one computer
 
 Each macOS user account gets its own `~/.watchlist/` and spreadsheet. To run a second, separate list under the same
@@ -119,6 +138,8 @@ watchlist/
   sheet.py      all spreadsheet reads/writes (columns are found by header name)
   server.py     local web server + JSON API (localhost only, rejects cross-site requests)
   lookup.py     web lookups via the Claude Code CLI (`claude -p`, web search/fetch tools only)
+  suggest.py    keeps suggestions topped up and rotating from your ratings
+  publish.py    the optional read-only website (Cloudflare Pages or Netlify)
   posters.py    poster lookup and cache (TVmaze, Wikipedia, iTunes)
   static/       the web page (one HTML file, no build step)
   prompts/      instructions used for the lookups

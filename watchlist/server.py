@@ -6,7 +6,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import lookup, posters, sheet
+from . import config as config_mod, lookup, posters, publish, sheet, suggest
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -17,6 +17,12 @@ class App:
         self.cfg = cfg
         self._cache = (None, None)
         self._fetching = set()
+        self.publisher = publish.AutoPublisher(cfg)
+        self.suggester = suggest.Scheduler(cfg, on_added=self.changed)   # keeps up to 100 picks, refreshed as you rate
+
+    def changed(self):
+        self.invalidate()
+        self.publisher.poke()                 # republish the public site shortly after edits
 
     def invalidate(self): self._cache = (None, None)
 
@@ -37,7 +43,7 @@ class App:
                 "fileUpdated": datetime.datetime.fromtimestamp(mtime).strftime("%-d %b %Y, %-I:%M %p"),
                 "config": {"title": c["title"], "region": c.region_name, "me": c.me, "partner": c.partner, "both": c.both,
                            "who": c.who_options, "myServices": c["my_services"], "freeServices": c.free,
-                           "lookups": bool(c.claude)}}
+                           "lookups": bool(c.claude), "tileOrder": c["tile_order"], "cardOrder": c["card_order"]}}
 
     def _fetch_posters(self, todo):
         for title, kind in todo:
@@ -47,7 +53,7 @@ class App:
             finally: self._fetching.discard(title)
 
     def add(self, body):
-        title = sheet.add(self.cfg, body.get("title"), body.get("type"), body.get("with"), body.get("why"))
+        title = sheet.add(self.cfg, body.get("title"), body.get("type"), body.get("with"), body.get("why"), body.get("status"))
         self.invalidate()
         threading.Thread(target=self._enrich, args=(title, body.get("type")), daemon=True).start()
         return title
@@ -61,7 +67,7 @@ class App:
             except Exception as e: print(f"lookup failed for {title}: {e}", flush=True)
         try: sheet.apply_lookup(self.cfg, title, info)
         except Exception as e: print(f"couldn't save lookup for {title}: {e}", flush=True)
-        self.invalidate()
+        self.changed()
 
 
 def make_handler(app):
@@ -107,22 +113,39 @@ def make_handler(app):
 
         def do_POST(self):
             if not self._local_only(): return
-            if self.path not in ("/api/update", "/api/add", "/api/remove"): return self._send(404, b"Not found", "text/plain")
+            if self.path not in ("/api/update", "/api/add", "/api/remove", "/api/tiles", "/api/order"): return self._send(404, b"Not found", "text/plain")
             if not self.headers.get("Content-Type", "").startswith("application/json"): return self._send(415, b"JSON only", "text/plain")
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
                 if self.path == "/api/add":
                     title = app.add(body)
+                    app.publisher.poke()
                     return self._json(200, {**app.data(), "added": title})
+                if self.path == "/api/tiles":
+                    app.cfg["tile_order"] = [str(k) for k in body.get("order") or []][:30]
+                    config_mod.save(app.cfg)
+                    app.changed()                 # the public copy shows tiles in the same order
+                    return self._json(200, app.data())
+                if self.path == "/api/order":
+                    app.cfg["card_order"] = [str(t) for t in body.get("order") or []][:2000]
+                    config_mod.save(app.cfg)
+                    app.changed()
+                    return self._json(200, app.data())
                 if self.path == "/api/remove":
                     sheet.remove(app.cfg, body["title"])
                 else:
                     changes = {}
                     if "watched" in body: changes["watched"] = bool(body["watched"])
+                    if "watching" in body: changes["watching"] = bool(body["watching"])
+                    if "watchlist" in body: changes["watchlist"] = bool(body["watchlist"])
+                    if "notInterested" in body: changes["notInterested"] = bool(body["notInterested"])
+                    if body.get("addComment"): changes["addComment"] = str(body["addComment"])
+                    if body.get("deleteComment") is not None: changes["deleteComment"] = int(body["deleteComment"])
                     if "rating" in body: changes["rating"] = None if body["rating"] in (None, "") else float(body["rating"])
                     if "liked" in body: changes["liked"] = body["liked"] or None
                     sheet.edit(app.cfg, body["title"], changes)
-                app.invalidate()
+                    if {"rating", "liked", "watched", "notInterested"} & set(changes): app.suggester.poke()
+                app.changed()
                 self._json(200, app.data())
             except FileExistsError as e: self._json(409, {"error": str(e)})
             except Exception as e: self._json(400, {"error": str(e)})

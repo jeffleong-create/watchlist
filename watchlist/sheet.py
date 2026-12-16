@@ -38,7 +38,8 @@ def columns(cfg):
     return [("Watched", 10), ("Title", 40), ("Type", 8), (cfg.streaming_header, 30), ("Watch with", 12),
             ("Section", 28), ("Why", 45), ("Rating (1-5)", 13), ("Stars", 14), ("Can watch now?", 15),
             ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Liked", 8),
-            ("Description", 60), ("Director / Creator", 28), ("Key cast", 50)]
+            ("Description", 60), ("Director / Creator", 28), ("Key cast", 50), ("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12), ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14),
+            ("Not interested", 14), ("Comments", 50)]
 
 
 # ---------------------------------------------------------------- plumbing
@@ -85,7 +86,17 @@ def open_book(cfg, writing=True):
     if writing and excel_open(cfg): raise RuntimeError(f"{os.path.basename(cfg.sheet)} is open in Excel, so close it and try again")
     wb = load_workbook(cfg.sheet)
     ws = wb["Watchlist"]
-    return wb, ws, header_map(ws)
+    col = header_map(ws)
+    for name, width in (("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12),       # added in later versions
+                        ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14), ("Not interested", 14), ("Comments", 50)):
+        if not writing or name in col: continue
+        c = ws.cell(1, ws.max_column + 1, name)
+        c.font, c.fill = HDR_FONT, HDR_FILL
+        ws.column_dimensions[c.column_letter].width = width
+        col = header_map(ws)
+        t = ws.tables.get("Watchlist")
+        if t: t.ref = re.sub(r":[A-Z]+(\d+)$", lambda m: f":{c.column_letter}{m.group(1)}", t.ref)
+    return wb, ws, col
 
 
 def last_row(ws, col):
@@ -100,6 +111,25 @@ def find_row(ws, col, title):
 
 def split(v):
     return [x.strip() for x in str(v or "").split(",") if x.strip()]
+
+
+def _iso(v):
+    if isinstance(v, datetime.datetime): return v.isoformat(timespec="minutes")
+    if isinstance(v, datetime.date): return v.isoformat()
+    return None
+
+
+COMMENT_RE = re.compile(r"^\[(\d{1,2} \w{3} \d{4},? \d{1,2}:\d{2})\]\s*(.*)$")
+
+
+def parse_comments(v):
+    """Comments cell: one per line, "[26 Nov 2026 12:45] text". Lines without a date still show."""
+    out = []
+    for line in str(v or "").splitlines():
+        if not line.strip(): continue
+        m = COMMENT_RE.match(line.strip())
+        out.append({"when": m.group(1), "text": m.group(2)} if m else {"when": "", "text": line.strip()})
+    return out
 
 
 def num(v):
@@ -168,7 +198,7 @@ def create(cfg, starter=()):
         "Can watch now?": f"Yes = on {', '.join(cfg['my_services']) or 'your services'}\nFree = on a free service ({', '.join(cfg.free) or 'none set'})\nNo = needs another service, or rent/buy",
         "Liked": "Did you like it? 👍 or 👎, separate from the rating.",
         "IMDb (/10)": "IMDb user rating. Filled in automatically.",
-        "Letterboxd (/5)": "Letterboxd average. Films only.",
+        "Letterboxd (/5)": "Letterboxd average. n/a = not on Letterboxd (most ongoing TV series aren't).",
     }
     for name, tip in tips.items(): ws.cell(1, col[name]).comment = Comment(tip, cfg["title"])
 
@@ -186,7 +216,7 @@ def create(cfg, starter=()):
     last_col = L(len(cols))
     def dv(ref, **kw):
         d = DataValidation(allow_blank=True, **kw); d.add(ref); ws.add_data_validation(d)
-    dv(f"{L(col['Watched'])}2:{L(col['Watched'])}{LAST_ROW}", type="list", formula1='"Yes"')
+    dv(f"{L(col['Watched'])}2:{L(col['Watched'])}{LAST_ROW}", type="list", formula1='"Yes,Watching"')
     dv(f"{L(col['Type'])}2:{L(col['Type'])}{LAST_ROW}", type="list", formula1='"TV,Movie"')
     dv(f"{L(col['Watch with'])}2:{L(col['Watch with'])}{LAST_ROW}", type="list",
        formula1='"' + ",".join(x.replace(",", " ") for x in cfg.who_options) + '"')
@@ -194,11 +224,13 @@ def create(cfg, starter=()):
        showErrorMessage=True, errorTitle="Invalid rating", error="Enter 1 to 5, in steps of 0.5.",
        showInputMessage=True, promptTitle="Rating", prompt="1 = Not good … 5 = Amazing. Half stars OK.")
     dv(f"{L(col['Liked'])}2:{L(col['Liked'])}{LAST_ROW}", type="list", formula1='"👍,👎"')
+    dv(f"{L(col['On watchlist'])}2:{L(col['On watchlist'])}{LAST_ROW}", type="list", formula1='"Yes"')
 
     wc, wwc, cw, lk = L(col["Watched"]), L(col["Watch with"]), L(col["Can watch now?"]), L(col["Liked"])
     fill = lambda c: PatternFill("solid", start_color=c, end_color=c)
     rng = f"A2:{last_col}{LAST_ROW}"
     ws.conditional_formatting.add(rng, FormulaRule(formula=[f'${wc}2="Yes"'], font=Font(color="808080", strike=True), fill=fill("F2F2F2")))
+    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'${wc}2="Watching"'], font=Font(bold=True), fill=fill("FFF4CC")))
     if cfg.partner:
         ws.conditional_formatting.add(rng, FormulaRule(formula=[f'${wwc}2="{cfg.partner}"'], fill=fill("FCE4EC")))
         ws.conditional_formatting.add(rng, FormulaRule(formula=[f'${wwc}2="{cfg.both}"'], fill=fill("E8F5E9")))
@@ -222,8 +254,7 @@ def create(cfg, starter=()):
         _write_row(ws, col, r, {"Title": item["title"], "Type": item["type"], STREAMING: "Not checked yet", "Watch with": cfg.me,
                                 "Section": "Starter picks", "Why": item.get("why"), "Genre": ", ".join(item.get("genres", [])),
                                 "Description": item.get("description"), "Director / Creator": ", ".join(item.get("creators", [])),
-                                "Key cast": ", ".join(item.get("cast", [])),
-                                "Letterboxd (/5)": None if item["type"] == "Movie" else "n/a (TV)"})
+                                "Key cast": ", ".join(item.get("cast", [])), "Snack pairing": item.get("snacks")})
     _extend_table(ws, r)
     wb.save(cfg.sheet)
 
@@ -274,7 +305,7 @@ def _summary(s, cfg, col):
 
     notes = ["How to use",
              "• Easiest: use the web page (see README). Or edit the Watchlist sheet directly.",
-             "• Mark watched with \"Yes\" in column A. Rate 1–5 (half stars OK) and 👍/👎 separately.",
+             "• Mark watched with \"Yes\" in column A (or \"Watching\" while you're partway through). Rate 1–5 (half stars OK) and 👍/👎 separately.",
              "• Add a title in the first empty row. Leave the streaming column empty and the weekly check fills it, plus genre, ratings, description and cast.",
              f"• Can watch now? Yes = on {', '.join(cfg['my_services']) or 'your services'}. Free = {', '.join(cfg.free) or 'free services'}. No = needs another service or rent/buy."]
     for j, t in enumerate(notes, start=pr + 3): s.cell(j, 1, t)
@@ -305,6 +336,7 @@ def read_items(cfg):
         items.append({
             "title": str(title), "type": g(row, "Type") or "Movie",
             "watched": str(g(row, "Watched") or "").strip().lower() == "yes",
+            "watching": str(g(row, "Watched") or "").strip().lower() == "watching",
             "services": services, "avail": availability(cfg, services), "pending": stream == PENDING,
             "with": g(row, "Watch with") or cfg.me, "section": g(row, "Section") or "", "why": g(row, "Why") or "",
             "rating": num(g(row, "Rating (1-5)")), "notes": g(row, "Availability notes") or "",
@@ -313,6 +345,12 @@ def read_items(cfg):
             "liked": {"👍": "up", "👎": "down"}.get(str(g(row, "Liked") or "").strip()),
             "description": g(row, "Description") or "", "creators": split(g(row, "Director / Creator")),
             "cast": split(g(row, "Key cast")),
+            "ratedOn": _iso(g(row, "Rated on")),
+            "snacks": g(row, "Snack pairing") or "",
+            "onWatchlist": str(g(row, "On watchlist") or "").strip().lower() == "yes",
+            "comments": parse_comments(g(row, "Comments")),
+            "notInterested": bool(g(row, "Not interested")), "notInterestedOn": _iso(g(row, "Not interested")),
+            "watchedOn": _iso(g(row, "Watched on")), "likedOn": _iso(g(row, "Liked on")), "watchlistOn": _iso(g(row, "Watchlist on")),
         })
     last = "never"
     if "Summary" in wb.sheetnames:
@@ -323,25 +361,40 @@ def read_items(cfg):
     return items, last
 
 
+NO_LB = "n/a (not on Letterboxd)"
+
+
+def missing(v):
+    """Empty, or the old movies-only placeholder for TV (Letterboxd is now looked up for shows too)."""
+    return v in (None, "") or v == "n/a (TV)"
+
+
 NEED_FIELDS = {"genres": "Genre", "imdb": "IMDb (/10)", "letterboxd": "Letterboxd (/5)", "description": "Description",
-               "directors": "Director / Creator", "cast": "Key cast"}
+               "directors": "Director / Creator", "cast": "Key cast", "snacks": "Snack pairing"}
 
 
-def unwatched(cfg, limit=None):
-    """Titles for the weekly check, with which detail fields are still empty."""
+def unwatched(cfg, limit=None, everything=False):
+    """Titles for the weekly check (everything=True includes watched ones), with which detail fields are still empty."""
     _, ws, col = open_book(cfg, writing=False)
     out = []
     for r in range(2, last_row(ws, col) + 1):
         title = ws.cell(r, col["Title"]).value
-        if not title or str(ws.cell(r, col["Watched"]).value or "").strip().lower() == "yes": continue
+        if not title or (not everything and str(ws.cell(r, col["Watched"]).value or "").strip().lower() == "yes"): continue
         kind = ws.cell(r, col["Type"]).value or "Movie"
-        need = [k for k, name in NEED_FIELDS.items() if name in col and ws.cell(r, col[name]).value in (None, "")
-                and not (k == "letterboxd" and kind != "Movie")]
+        need = [k for k, name in NEED_FIELDS.items() if name in col and missing(ws.cell(r, col[name]).value)]
         out.append({"title": title, "type": kind, "current": ws.cell(r, col[STREAMING]).value or "", "need": need})
     return out[:limit] if limit else out
 
 
 # ---------------------------------------------------------------- writing
+
+def _stamp(ws, col, r, name, on):
+    """Record when a title was added to a tab (watched / liked / watchlist), or clear it when removed."""
+    if name not in col: return
+    c = ws.cell(r, col[name])
+    c.value = datetime.datetime.now().replace(second=0, microsecond=0) if on else None
+    c.number_format = "d mmm yyyy"
+
 
 def edit(cfg, title, changes):
     """changes may hold watched (bool), rating (1-5 in halves or None), liked ('up'/'down'/None)."""
@@ -351,19 +404,52 @@ def edit(cfg, title, changes):
         wb, ws, col = open_book(cfg)
         backup(cfg, "web")
         r = find_row(ws, col, title)
+        was = {"watched": str(ws.cell(r, col["Watched"]).value or "").strip().lower() == "yes",
+               "liked": ws.cell(r, col["Liked"]).value if "Liked" in col else None,
+               "watchlist": str(ws.cell(r, col["On watchlist"]).value or "").strip().lower() == "yes" if "On watchlist" in col else False}
+        if "watched" in changes and bool(changes["watched"]) != was["watched"]: _stamp(ws, col, r, "Watched on", changes["watched"])
+        if "liked" in changes and LIKED.get(changes["liked"]) != was["liked"]: _stamp(ws, col, r, "Liked on", changes["liked"] is not None)
+        if "watchlist" in changes and bool(changes["watchlist"]) != was["watchlist"]: _stamp(ws, col, r, "Watchlist on", changes["watchlist"])
+        if ("addComment" in changes or "deleteComment" in changes) and "Comments" in col:
+            cell = ws.cell(r, col["Comments"])
+            lines = [l for l in str(cell.value or "").splitlines() if l.strip()]
+            if changes.get("addComment"):
+                text = " ".join(str(changes["addComment"]).split())[:1000]   # one line per comment
+                if text: lines.append(f"[{datetime.datetime.now():%-d %b %Y %H:%M}] {text}")
+            if changes.get("deleteComment") is not None:
+                i = int(changes["deleteComment"])
+                if not 0 <= i < len(lines): raise ValueError("that comment no longer exists, so reload the page")
+                del lines[i]
+            cell.value = "\n".join(lines) or None
+            cell.alignment = Alignment(vertical="top", wrap_text=True)
+        if "notInterested" in changes and "Not interested" in col:   # the date you passed on it (blank = interested)
+            _stamp(ws, col, r, "Not interested", changes["notInterested"])
+            if changes["notInterested"] and "On watchlist" in col:
+                ws.cell(r, col["On watchlist"]).value = None
+                _stamp(ws, col, r, "Watchlist on", False)
+        if "watching" in changes and str(ws.cell(r, col["Watched"]).value or "").lower() != "yes":
+            ws.cell(r, col["Watched"]).value = "Watching" if changes["watching"] else None
         if "watched" in changes: ws.cell(r, col["Watched"]).value = "Yes" if changes["watched"] else None
         if "rating" in changes:
             v = changes["rating"]
-            ws.cell(r, col["Rating (1-5)"]).value = None if v is None else int(v) if v == int(v) else v
+            cell = ws.cell(r, col["Rating (1-5)"])
+            if num(cell.value) != v:                     # remember when it was (re)rated, for "recently rated" sorting
+                stamp = ws.cell(r, col["Rated on"])
+                stamp.value = datetime.datetime.now().replace(second=0, microsecond=0) if v is not None else None
+                stamp.number_format = "d mmm yyyy"
+            cell.value = None if v is None else int(v) if v == int(v) else v
         if "liked" in changes and "Liked" in col: ws.cell(r, col["Liked"]).value = LIKED.get(changes["liked"])
+        if "watchlist" in changes: ws.cell(r, col["On watchlist"]).value = "Yes" if changes["watchlist"] else None
         wb.save(cfg.sheet)
 
 
-def add(cfg, title, kind, who, why=None):
+def add(cfg, title, kind, who, why=None, status=None):
+    """status: None = want to watch, "watching" = currently watching, "watched" = already watched."""
     title = " ".join(str(title or "").split())
     if not title or len(title) > 120: raise ValueError("enter a title (up to 120 characters)")
     if kind not in ("TV", "Movie"): raise ValueError("type must be TV or Movie")
     if who not in cfg.who_options: raise ValueError(f"watch with must be one of {', '.join(cfg.who_options)}")
+    if status not in (None, "", "watching", "watched"): raise ValueError("status must be watching, watched or empty")
     with lock(cfg, 15):
         wb, ws, col = open_book(cfg)
         backup(cfg, "web")
@@ -378,10 +464,15 @@ def add(cfg, title, kind, who, why=None):
                 if src.has_style:
                     dst.font, dst.border, dst.alignment = copy.copy(src.font), copy.copy(src.border), copy.copy(src.alignment)
                     dst.number_format = src.number_format
-        for name in ("Watched", "Rating (1-5)", "Availability notes", "Liked", *NEED_FIELDS.values()):
+        for name in ("Watched", "Rating (1-5)", "Availability notes", "Liked", "Rated on", "On watchlist", "Watched on",
+                     "Liked on", "Watchlist on", "Not interested", "Comments", *NEED_FIELDS.values()):
             if name in col: ws.cell(new, col[name]).value = None
+        if status == "watched": _stamp(ws, col, new, "Watched on", True)
+        if not status: _stamp(ws, col, new, "Watchlist on", True)
         _write_row(ws, col, new, {"Title": title, "Type": kind, STREAMING: PENDING, "Watch with": who,
-                                  "Section": "Added from web", "Why": (why or "").strip()[:300] or None})
+                                  "Section": "Added from web", "Why": (why or "").strip()[:300] or None,
+                                  "Watched": {"watching": "Watching", "watched": "Yes"}.get(status or ""),
+                                  "On watchlist": None if status else "Yes"})
         _extend_table(ws, new)
         wb.save(cfg.sheet)
     return title
@@ -413,14 +504,17 @@ def fill(ws, col, r, info, kind, only_empty):
     def put(name, value):
         if name not in col or value in (None, "", []): return
         cell = ws.cell(r, col[name])
-        if only_empty and cell.value not in (None, ""): return
+        if only_empty and not missing(cell.value): return
         cell.value = value
     put("Genre", ", ".join(info.get("genres") or []) or None)
     put("IMDb (/10)", info.get("imdb"))
-    put("Letterboxd (/5)", info.get("letterboxd") if kind == "Movie" else "n/a (TV)")
+    # movies are always on Letterboxd, so a gap is retried; a show it doesn't list is marked so it isn't looked up again
+    put("Letterboxd (/5)", info.get("letterboxd") if info.get("letterboxd") is not None or kind == "Movie" or "letterboxd" not in info
+        else NO_LB)
     put("Description", (info.get("description") or "").strip()[:300] or None)
     put("Director / Creator", ", ".join(str(x).strip() for x in (info.get("directors") or [])[:3]) or None)
     put("Key cast", ", ".join(str(x).strip() for x in (info.get("cast") or [])[:4]) or None)
+    put("Snack pairing", (info.get("snacks") or "").strip()[:150] or None)
 
 
 def apply_lookup(cfg, title, info):
@@ -442,7 +536,56 @@ def apply_lookup(cfg, title, info):
         wb.save(cfg.sheet)
 
 
-def apply_weekly(cfg, results, dry=False):
+SUGGESTED = "Suggested for you"
+
+
+def taste(cfg):
+    """(liked, disliked, all titles) from ratings and thumbs, newest first, for the suggestion prompt."""
+    items, _ = read_items(cfg)
+    rated = sorted((i for i in items if i["rating"] is not None or i["liked"]), key=lambda i: i["ratedOn"] or "", reverse=True)
+    liked = [f'{i["title"]} ({i["type"]}{", " + str(i["rating"]) + "/5" if i["rating"] is not None else ""}{", 👍" if i["liked"] == "up" else ""})'
+             for i in rated if (i["rating"] or 0) >= 4 or i["liked"] == "up"]
+    disliked = [f'{i["title"]} ({i["type"]})' for i in rated if (i["rating"] is not None and i["rating"] <= 2.5) or i["liked"] == "down"]
+    disliked += [f'{i["title"]} ({i["type"]}, marked not interested)' for i in items if i["notInterested"]]
+    return liked[:25], disliked[:15], [i["title"] for i in items]
+
+
+def add_suggestions(cfg, recs):
+    """Append new suggested titles (fully filled in). Skips anything already on the list. Returns titles added."""
+    norm = lambda t: re.sub(r"[^a-z0-9]", "", str(t).lower())
+    added = []
+    with lock(cfg, 60):
+        wb, ws, col = open_book(cfg)
+        backup(cfg, "suggest")
+        last = last_row(ws, col)
+        have = {norm(ws.cell(r, col["Title"]).value) for r in range(2, last + 1)}
+        for rec in recs:
+            title, kind = " ".join(str(rec.get("title") or "").split()), rec.get("type")
+            if not title or kind not in ("TV", "Movie") or norm(title) in have: continue
+            new = last + 1
+            if last >= 2:
+                for c in range(1, ws.max_column + 1):
+                    src, dst = ws.cell(last, c), ws.cell(new, c)
+                    if src.has_style:
+                        dst.font, dst.border, dst.alignment = copy.copy(src.font), copy.copy(src.border), copy.copy(src.alignment)
+                        dst.number_format = src.number_format
+            for name in ("Watched", "Rating (1-5)", "Availability notes", "Liked", "Rated on", "On watchlist", "Watched on",
+                         "Liked on", "Watchlist on", "Not interested", "Comments", *NEED_FIELDS.values()):
+                if name in col: ws.cell(new, col[name]).value = None
+            sv = [x for x in rec.get("services") or [] if x]
+            because = ", ".join(rec.get("because") or [])
+            why = (rec.get("why") or "").strip()
+            _write_row(ws, col, new, {"Title": title, "Type": kind, STREAMING: ", ".join(sv) if sv else "Rent/buy only",
+                                      "Watch with": cfg.me, "Section": SUGGESTED,
+                                      "Why": (f"{why} (because you liked {because})" if because else why)[:300] or None})
+            fill(ws, col, new, rec, kind, only_empty=False)
+            last = new; have.add(norm(title)); added.append(title)
+        _extend_table(ws, last)
+        if added: wb.save(cfg.sheet)
+    return added
+
+
+def apply_weekly(cfg, results, dry=False, everything=False):
     """Apply the weekly check. Only touches streaming + notes, and fills empty detail cells.
     Low-confidence streaming changes are noted, not applied. Returns a one-line summary."""
     today = datetime.date.today().strftime("%-d %b %Y")
@@ -451,7 +594,7 @@ def apply_weekly(cfg, results, dry=False):
         wb, ws, col = open_book(cfg)
         for r in range(2, last_row(ws, col) + 1):
             t = ws.cell(r, col["Title"]).value
-            if not t or str(ws.cell(r, col["Watched"]).value or "").strip().lower() == "yes" or t not in results: continue
+            if not t or t not in results or (not everything and str(ws.cell(r, col["Watched"]).value or "").strip().lower() == "yes"): continue
             info, kind = results[t], ws.cell(r, col["Type"]).value or "Movie"
             sv = [x for x in info.get("services", []) if x]
             new = ", ".join(sv) if sv else "Rent/buy only"

@@ -20,6 +20,10 @@
           cursor: pointer; text-align: left; color: inherit; font: inherit; transition: border-color .15s, transform .15s; }
   .stat:hover { border-color: #3d4452; transform: translateY(-1px); }
   .stat.on { border-color: var(--accent); background: rgba(245,197,24,.08); }
+  .stat[draggable="true"] { cursor: grab; }
+  .stat.dragging, .card.dragging { opacity: .4; }
+  #grid.can-drag .poster { cursor: grab; }
+  .tiles-reset { align-self: center; font-size: 12px; }
   .viewbar { margin: 0 32px; padding: 10px 0 0; color: var(--muted); font-size: 13px; display: none; }
   .viewbar.show { display: block; }
   .viewbar b { color: var(--text); }
@@ -70,6 +74,10 @@
   .stars { color: var(--accent); letter-spacing: 1px; }
   .people { font-size: 12.5px; color: #c9cedb; display: flex; flex-direction: column; gap: 2px; }
   .people .lbl { color: var(--muted); display: inline-block; min-width: 78px; }
+  .snacks { font-size: 12.5px; color: #e7d6a8; background: rgba(245,197,24,.06); border: 1px solid rgba(245,197,24,.15);
+            border-radius: 8px; padding: 6px 8px; }
+  .snacks .lbl { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .snacks .dot { color: var(--muted); }
   .why { color: var(--muted); font-size: 12.5px; }
   .desc { margin: 0; color: #c9cedb; font-size: 13px; line-height: 1.5; cursor: pointer;
           display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -95,6 +103,32 @@
   .thumb:hover { filter: none; opacity: 1; }
   .thumb.up.on { filter: none; opacity: 1; background: rgba(62,207,142,.18); border-color: var(--yes); }
   .thumb.down.on { filter: none; opacity: 1; background: rgba(255,107,122,.16); border-color: var(--no); }
+  .footer-row.static { justify-content: flex-start; gap: 10px; font-size: 12.5px; }
+  .seen { color: var(--muted); }
+  .verdict.up { color: var(--yes); } .verdict.down { color: var(--no); }
+  .badge-watching { display: inline-block; margin: 5px 0 1px; font-size: 11px; font-weight: 700; letter-spacing: .02em;
+                    color: #1a1300; background: var(--accent); padding: 2px 8px; border-radius: 999px; }
+  .card.is-watching { border-color: rgba(245,197,24,.55); box-shadow: 0 0 0 1px rgba(245,197,24,.25); }
+  .badge-notint { display: inline-block; margin: 5px 0 1px; font-size: 11px; font-weight: 700; color: #ffd0d6;
+                  background: rgba(255,107,122,.22); padding: 2px 8px; border-radius: 999px; }
+  .link.notint:hover { color: var(--no); }
+  .badge-new { display: inline-block; margin: 5px 0 1px; font-size: 11px; font-weight: 700; color: #fff;
+               background: linear-gradient(90deg, #8b5cf6, #ec4899); padding: 2px 8px; border-radius: 999px; }
+  .comments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .comments li { font-size: 13px; color: #e3e6ee; background: #222734; border-left: 3px solid #5aa9ff; border-radius: 6px; padding: 6px 8px; }
+  .comments .cwhen { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .cdel { float: right; font-size: 11px; text-decoration: none; }
+  .cadd { font-size: 12px; text-decoration: none; color: #8fb8ff; align-self: flex-start; margin-top: 4px; }
+  .cform { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .cform textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line);
+                    border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; }
+  .cform div { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+  .because { font-size: 12.5px; color: #c4b5fd; }
+  .because b { color: #ddd6fe; font-weight: 600; }
+  .badge-watchlist { display: inline-block; margin: 5px 0 1px; font-size: 11px; font-weight: 700; color: #062;
+                     background: var(--yes); padding: 2px 8px; border-radius: 999px; }
+  .btn.watchlist-on { border-color: var(--yes); color: var(--yes); }
+  .btn.watching-on { border-color: var(--accent); color: var(--accent); }
   .rate-wrap { display: inline-flex; align-items: center; gap: 8px; }
   .rate-val { color: var(--muted); font-size: 12px; min-width: 2.5em; }
   .card:not(.watched) .rate { opacity: .7; }
@@ -105,6 +139,9 @@
            padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
   #toast.show { opacity: 1; } #toast.err { border-color: var(--no); color: #ffb3bd; }
   .btn.add { border-color: var(--yes); color: var(--yes); font-size: 13px; padding: 7px 12px; }
+  .btn.add.big { background: var(--yes); color: #062; font-weight: 700; font-size: 14px; padding: 8px 14px; }
+  .btn.add.big:hover { filter: brightness(1.08); color: #062; }
+  .titlerow { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .btn.primary { background: var(--yes); color: #062; border-color: var(--yes); font-weight: 700; font-size: 13px; padding: 7px 16px; }
   dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; width: min(440px, 92vw); }
   dialog::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
@@ -123,7 +160,7 @@
 <body>
 <header>
   <div>
-    <h1 id="apptitle">🍿 Watchlist</h1>
+    <div class="titlerow"><h1 id="apptitle">🍿 Watchlist</h1><button class="btn add big" id="addBtn">＋ Add a title</button></div>
     <div class="sub" id="sub">Loading…</div>
   </div>
   <div class="stats" id="stats"></div>
@@ -146,16 +183,19 @@
     <option value="no">Not on my services</option>
   </select>
   <select id="sort">
+    <option value="mine">Sort: My order</option>
     <option value="pick">Sort: Best picks</option>
     <option value="imdb">Sort: IMDb</option>
     <option value="letterboxd">Sort: Letterboxd</option>
+    <option value="added">Sort: Recently added</option>
+    <option value="foryou">Sort: Picked for you</option>
+    <option value="recent">Sort: Recently rated</option>
     <option value="rating">Sort: My rating</option>
     <option value="title">Sort: A–Z</option>
   </select>
   <select id="liked"><option value="">Any verdict</option><option value="up">👍 Liked</option><option value="down">👎 Not for me</option></select>
   <label class="chk"><input type="checkbox" id="showWatched"> Show watched</label>
   <span class="count" id="count"></span>
-  <button class="btn add" id="addBtn">＋ Add title</button>
 </div>
 <div class="viewbar" id="viewbar"></div>
 <main id="grid"></main>
@@ -168,6 +208,9 @@
       <label>Type <select name="type"><option>Movie</option><option>TV</option></select></label>
       <label>Watch with <select name="with"></select></label>
     </div>
+    <label>Status <select name="status">
+      <option value="">📋 Want to watch</option><option value="watching">▶ Watching now</option><option value="watched">✓ Already watched</option>
+    </select></label>
     <label>Why / notes <span class="opt">(optional)</span> <input name="why" maxlength="300" placeholder="e.g. Recommended by Sam"></label>
     <p class="hint" id="addHint"></p>
     <div class="dlg-actions"><button type="button" class="link" id="addCancel">Cancel</button><button class="btn primary" id="addSubmit">Add</button></div>
@@ -177,8 +220,8 @@
 <script>
 const $ = id => document.getElementById(id);
 let CFG = { me: "Me", partner: "", both: "Both", who: ["Me"], myServices: [], freeServices: [], lookups: false };
-let MINE = [], FREE = [];
-const state = { who: "all", keep: new Set() };   // keep: titles changed this visit stay visible
+let MINE = [], FREE = [], ORDER = [];   // ORDER: titles in your own order (drag cards to set it)
+const state = { who: "all", keep: new Set(), view: "watching" };   // open on Watching now by default   // keep: titles changed this visit stay visible
 let items = [];
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -186,6 +229,47 @@ const stars = r => r == null ? "" : "★".repeat(Math.floor(r)) + (r % 1 >= .5 ?
 const svcClass = s => MINE.some(m => s.includes(m)) ? "svc-mine" : FREE.some(f => s.includes(f)) ? "svc-free" : /rent|not stream/i.test(s) ? "svc-none" : "";
 const availLabel = { yes: "Watch now", free: "Free", no: "Not on yours" };
 const num = v => typeof v === "number" ? v : parseFloat(String(v).split("/").pop());   // "8.0 / 8.4" -> 8.4
+
+// Your taste, learned from ratings and thumbs: genres and people you rate highly (or not)
+let TASTE = { g: {}, p: {}, src: [] };
+function buildTaste() {
+  const g = {}, p = {}, src = [];
+  for (const i of items) {
+    if (i.rating == null && !i.liked && !i.notInterested) continue;
+    const w = (i.rating != null ? i.rating - 3 : 0) + (i.liked === "up" ? 1 : i.liked === "down" ? -1.5 : 0) + (i.notInterested ? -1 : 0);
+    if (!w) continue;
+    i.genres.forEach(x => g[x] = (g[x] || 0) + w);
+    [...i.creators, ...i.cast].forEach(x => p[x] = (p[x] || 0) + w);
+    src.push({ it: i, w });
+  }
+  TASTE = { g, p, src };
+}
+function matchScore(it) {
+  const gs = it.genres.reduce((t, x) => t + (TASTE.g[x] || 0), 0) / Math.max(1, it.genres.length);
+  const ps = [...it.creators, ...it.cast].reduce((t, x) => t + (TASTE.p[x] || 0), 0);
+  const q = it.letterboxd != null ? (num(it.letterboxd) - 3.5) * 2 : it.imdb != null ? num(it.imdb) - 7 : 0;
+  return gs + 1.5 * ps + (q || 0) + (it.section === "Suggested for you" ? 1 : 0);
+}
+function becauseOf(it) {           // the liked title it has most in common with
+  let best = null, bestS = 0;
+  for (const { it: r, w } of TASTE.src) {
+    if (w <= 0 || r === it) continue;
+    const people = [...r.creators, ...r.cast].filter(x => it.creators.includes(x) || it.cast.includes(x)).length;
+    const sc = (r.genres.filter(x => it.genres.includes(x)).length + 3 * people) * w;
+    if (sc > bestS) { bestS = sc; best = r; }
+  }
+  return best?.title;
+}
+
+// a view's own rule, plus: titles you're not interested in only appear in their tab (and in "titles")
+const shows = (view, it) => view.test(it) && (view.key === "notint" || view.key === "all" || !it.notInterested);
+
+function addedOn(it) {
+  const v = state.view;
+  const d = v === "liked" || v === "disliked" ? it.likedOn || it.ratedOn : v === "towatch" ? it.watchlistOn : v === "notint" ? it.notInterestedOn
+          : it.watchedOn || it.ratedOn;
+  return d || "";
+}
 
 function pickScore(it) {
   const a = { yes: 2, free: 1.5, no: 0 }[it.avail];
@@ -203,25 +287,36 @@ function render() {
   const hasPerson = it => [...it.creators, ...it.cast].some(n => exact ? n.toLowerCase() === person : n.toLowerCase().includes(person));
   const view = VIEWS.find(v => v.key === state.view);
   let list = items.filter(it =>
-    (view ? view.test(it) : (showW || !it.watched || state.keep.has(it.title))) &&
+    (view ? shows(view, it) : (showW || !it.watched || state.keep.has(it.title)) && !it.notInterested) &&
     (state.who === "all" || it.with === state.who || (CFG.partner && it.with === CFG.both)) &&
     (!type || it.type === type) &&
     (!liked || it.liked === liked) &&
     (!genre || it.genres.includes(genre)) &&
     (!avail || (avail === "watchable" ? it.avail !== "no" : it.avail === avail)) &&
     (!person || hasPerson(it)) &&
-    (!q || [it.title, it.why, it.description, it.creators.join(" "), it.cast.join(" "), it.genres.join(" "), it.services.join(" ")].join(" ").toLowerCase().includes(q)));
+    (!q || [it.title, it.why, it.comments.map(c => c.text).join(" "), it.description, it.snacks || "", it.creators.join(" "), it.cast.join(" "), it.genres.join(" "), it.services.join(" ")].join(" ").toLowerCase().includes(q)));
   const by = {
+    mine: (a, b) => pos(a) - pos(b) || by[view?.sort || "pick"](a, b),
     pick: (a, b) => pickScore(b) - pickScore(a),
     imdb: (a, b) => (num(b.imdb) || 0) - (num(a.imdb) || 0),
     letterboxd: (a, b) => (num(b.letterboxd) || -1) - (num(a.letterboxd) || -1),
     rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
+    foryou: (a, b) => matchScore(b) - matchScore(a),
+    // newest addition to the current tab first: watched / liked / watchlist each have their own date
+    added: (a, b) => addedOn(b).localeCompare(addedOn(a)),
+    // newest rating first; rated-but-undated next; unrated last
+    recent: (a, b) => (b.ratedOn || (b.rating != null ? "0" : "")).localeCompare(a.ratedOn || (a.rating != null ? "0" : "")),
     title: (a, b) => a.title.localeCompare(b.title),
-  }[sort];
-  list.sort((a, b) => (a.watched - b.watched) || by(a, b));
+  };
+  const pos = it => ORDER.includes(it.title) ? ORDER.indexOf(it.title) : ORDER.length;
+  // liked & watchlist: purely newest first; elsewhere unwatched before watched, and in-progress titles on top
+  // (My order is exactly as you arranged it)
+  const plain = sort === "mine" || ["liked", "disliked", "towatch", "notint"].includes(state.view);
+  list.sort((a, b) => (plain ? 0 : (a.watched - b.watched) || (b.watching - a.watching)) || by[sort](a, b));
   $("viewbar").className = "viewbar" + (view ? " show" : "");
-  $("viewbar").innerHTML = view ? `Showing <b>${view.label}</b> · <button class="link" data-clear>back to my list ✕</button>` : "";
-  $("count").textContent = `${list.length} title${list.length === 1 ? "" : "s"}`;
+  $("viewbar").innerHTML = view ? `Showing <b>${view.label}</b> · <button class="link" data-clear>${view.key === "towatch" ? "show what I've watched" : "show my watchlist"} ✕</button>` : "";
+  $("count").innerHTML = `${list.length} title${list.length === 1 ? "" : "s"}`
+    + (STATIC || sort !== "mine" || !ORDER.length ? "" : ` · <button class="link" id="orderReset" title="Forget the order you dragged cards into">↺ clear my order</button>`);
   $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${items.length ? "Nothing matches those filters." : "Your list is empty. Click <b>＋ Add title</b> to start."}</div>`;
 }
 
@@ -242,15 +337,16 @@ function card(it) {
     it.letterboxd != null ? `<span class="score">${lbDots()}<b>${esc(typeof it.letterboxd === "number" ? it.letterboxd.toFixed(2) : it.letterboxd)}</b></span>` : "",
   ].join("");
   const note = it.notes && /leav/i.test(it.notes) ? `<div class="note">⏳ ${esc(it.notes)}</div>` : "";
-  return `<article class="card${it.watched ? " watched" : ""}${state.keep.has(it.title) && it.watched ? " just" : ""}">
+  return `<article data-title="${esc(it.title)}" class="card${it.watched ? " watched" : ""}${it.watching ? " is-watching" : ""}${state.keep.has(it.title) && it.watched ? " just" : ""}">
     ${CFG.partner && it.with === CFG.partner ? `<span class="with partner" title="${esc(CFG.partner)}'s list"></span>`
       : CFG.partner && it.with === CFG.both ? `<span class="with both" title="On both lists"></span>` : ""}
     <div class="head">
-      ${it.poster ? `<img class="poster" src="${esc(it.poster)}" alt="" loading="lazy">`
-                  : `<div class="poster ph">${it.type === "TV" ? "📺" : "🎬"}</div>`}
+      ${it.poster ? `<img class="poster" src="${esc(it.poster)}" alt="" loading="lazy" draggable="false"${STATIC ? "" : ` title="Drag to move"`}>`
+                  : `<div class="poster ph"${STATIC ? "" : ` title="Drag to move"`}>${it.type === "TV" ? "📺" : "🎬"}</div>`}
       <div class="headinfo">
         <div class="top">
-          <div><div class="title">${esc(it.title)}</div><div class="kind">${esc(it.type)}${CFG.partner && it.with === CFG.both ? " · both lists" : CFG.partner && it.with === CFG.partner ? ` · with ${esc(CFG.partner)}` : ""}</div></div>
+          <div><div class="title">${esc(it.title)}</div>${it.notInterested ? `<div class="badge-notint">🚫 Not interested</div>` : it.watching ? `<div class="badge-watching">▶ Currently watching</div>` : it.onWatchlist && !it.watched ? `<div class="badge-watchlist">📋 On my watchlist</div>`
+   : it.section === "Suggested for you" && !it.watched ? `<div class="badge-new">✨ New pick for you</div>` : ""}<div class="kind">${esc(it.type)}${CFG.partner && it.with === CFG.both ? " · both lists" : CFG.partner && it.with === CFG.partner ? ` · with ${esc(CFG.partner)}` : ""}</div></div>
           ${it.pending ? `<span class="avail pending">Looking up…</span>` : `<span class="avail ${it.avail}">${availLabel[it.avail]}</span>`}
         </div>
         <div class="chips">${(it.pending ? [] : it.services).map(s => `<span class="chip ${svcClass(s)}">${esc(s)}</span>`).join("")}</div>
@@ -259,31 +355,57 @@ function card(it) {
     </div>
     ${it.description ? `<p class="desc" title="Click to expand">${esc(it.description)}</p>` : it.pending ? `<p class="desc muted">Fetching description…</p>` : ""}
     ${people(it)}
-    ${it.why ? `<div class="why">💬 ${esc(it.why)}</div>` : ""}
+    ${it.snacks ? `<div class="snacks"><span class="lbl">🍿 Pair with</span>${esc(it.snacks).split(" · ").join(' <span class="dot">·</span> ')}</div>` : ""}
+    ${it.why ? `<div class="why">📌 ${esc(it.why)}</div>` : ""}
+    ${!it.watched && !it.watching && it.section !== "Suggested for you" && becauseOf(it) ? `<div class="because">✨ Because you liked <b>${esc(becauseOf(it))}</b></div>` : ""}
     ${note}
     <div class="chips">${it.genres.map(g => `<span class="chip">${esc(g)}</span>`).join("")}</div>
-    <div class="footer-row" data-title="${esc(it.title)}">
+    ${commentsBlock(it)}
+    ${STATIC ? staticFooter(it) : `<div class="footer-row" data-title="${esc(it.title)}">
       <span class="rate-wrap">
-        <span class="rate" data-r="${it.rating ?? ""}" title="${it.watched ? "" : "Rating also marks it watched. "}Click the left half of a star for ½">${rateStars(it.rating)}</span>
-        <span class="rate-val">${it.rating != null ? it.rating : it.watched ? "Rate it" : ""}</span>
+        <span class="rate" data-r="${it.rating ?? ""}" title="${it.watched ? "" : it.watching ? "Rate it so far (it stays as currently watching). " : "Rating also marks it watched. "}Click the left half of a star for ½">${rateStars(it.rating)}</span>
+        <span class="rate-val">${it.rating != null ? it.rating + (it.watching ? " so far" : "") : it.watched || it.watching ? "Rate it" : ""}</span>
       </span>
-      <span class="thumbs" title="Did you like it? Separate from the rating${it.watched ? "" : ". Also marks it watched"}">
+      <span class="thumbs" title="Did you like it? Separate from the rating${it.watched || it.watching ? "" : ". Also marks it watched"}">
         <button class="thumb up${it.liked === "up" ? " on" : ""}" data-act="up" aria-label="Liked it">👍</button>
         <button class="thumb down${it.liked === "down" ? " on" : ""}" data-act="down" aria-label="Didn't like it">👎</button>
       </span>
       ${it.watched
         ? `<span>${it.rating != null ? `<button class="link" data-act="clear">clear</button> · ` : ""}<button class="link" data-act="unwatch">unwatch</button> · <button class="link" data-act="remove">remove</button></span>`
-        : `<span><button class="btn" data-act="watch">✓ Mark watched</button> <button class="link" data-act="remove" title="Remove from watchlist">remove</button></span>`}
-    </div>
+        : it.notInterested ? `<span><button class="btn" data-act="notint" title="Bring it back">↩ Undo not interested</button></span>`
+        : `<span>${it.watching ? "" : `<button class="link notint" data-act="notint" title="Hide it and get fewer like it">🚫 Not interested</button> `}${it.watching ? "" : `<button class="btn${it.onWatchlist ? " watchlist-on" : ""}" data-act="watchlist" title="${it.onWatchlist ? "Take it off your watchlist" : "Add to your watchlist"}">${it.onWatchlist ? "📋 On watchlist ✕" : "＋ Watchlist"}</button> `}<button class="btn${it.watching ? " watching-on" : ""}" data-act="watching" title="Label it as currently watching">${it.watching ? "▶ Watching ✕" : "▶ Watching"}</button> <button class="btn" data-act="watch">✓ Mark watched</button> <button class="link" data-act="remove" title="Remove from watchlist">remove</button></span>`}
+    </div>`}
   </article>`;
 }
 
+function commentsBlock(it) {
+  const list = it.comments.map((c, i) => `<li><span class="cwhen">${esc(c.when)}</span>${esc(c.text)}${STATIC ? "" :
+    ` <button class="link cdel" data-act="comment-del" data-i="${i}" title="Delete this comment">✕</button>`}</li>`).join("");
+  if (STATIC) return list ? `<ul class="comments">${list}</ul>` : "";
+  return `<div class="cbox" data-title="${esc(it.title)}">${list ? `<ul class="comments">${list}</ul>` : ""}
+    <button class="link cadd" data-act="comment-open">💬 ${it.comments.length ? "Add another comment" : "Add a comment"}</button></div>`;
+}
+
+// Published site: show the verdict, no editing
+function staticFooter(it) {
+  if (!it.watched && !it.watching) return "";
+  const bits = [`<span class="seen">${it.watched ? "✓ Watched" : "▶ Watching · so far"}</span>`];
+  if (it.rating != null) bits.push(`<span class="stars" title="${it.rating} · ${ratingWord[Math.floor(it.rating)]}">${stars(it.rating)}</span><span class="rate-val">${it.rating} · ${ratingWord[Math.floor(it.rating)]}</span>`);
+  if (it.liked) bits.push(`<span class="verdict ${it.liked}">${it.liked === "up" ? "👍 Liked it" : "👎 Not for me"}</span>`);
+  return `<div class="footer-row static">${bits.join("")}</div>`;
+}
+
+const STATIC = !!window.WATCHLIST_STATIC;      // set in the published (read-only) copy
+const API = STATIC ? "data.json" : "/api/watchlist";
 let configured = false;
 let allPeople = new Set();
 function applyConfig(c) {
-  CFG = c; MINE = c.myServices; FREE = c.freeServices;
+  CFG = c; MINE = c.myServices; FREE = c.freeServices; ORDER = c.cardOrder || [];
   if (configured) return;
+  if (ORDER.length) $("sort").value = defaultSort(VIEWS.find(v => v.key === state.view));
   configured = true;
+  if (!STATIC) $("grid").classList.add("can-drag");
+  if (STATIC) $("addBtn").hidden = true;          // read-only copy: no adding (the form stays, just unused)
   document.title = c.title; $("apptitle").textContent = `🍿 ${c.title}`;
   if (c.partner) {                       // tabs: Everyone · me · with partner
     $("tabs").insertAdjacentHTML("beforeend",
@@ -298,14 +420,22 @@ function applyConfig(c) {
 
 function header(data) {
   applyConfig(data.config);
+  buildTaste();
   const w = items.filter(i => i.watched), un = items.filter(i => !i.watched), rated = items.filter(i => i.rating != null);
   const avg = rated.length ? (rated.reduce((s, i) => s + i.rating, 0) / rated.length).toFixed(1) : "–";
+  // each tile names its view; this is the default order, and the saved tileOrder (set by dragging) wins
+  const count = key => items.filter(i => shows(VIEWS.find(v => v.key === key), i)).length;
+  const order = data.config.tileOrder || [], pos = k => order.includes(k) ? order.indexOf(k) : order.length;
   $("stats").innerHTML = [
-    [items.length, "titles"], [w.length, "watched"], [un.filter(i => i.avail === "yes").length, "ready to watch"],
-    [un.filter(i => i.avail === "free").length, "free to stream"], [avg + "★", "my avg rating"],
-  ].map(([b, s], i) => { const v = VIEWS[i].key;
-    return `<button class="stat${state.view === v ? " on" : ""}" data-view="${v}" title="${VIEWS[i].tip}"><b>${b}</b><span>${s}</span></button>`; }).join("");
-  $("sub").textContent = `Streaming checked ${data.lastChecked || "–"} · spreadsheet saved ${data.fileUpdated}`;
+    ["watching", count("watching"), "watching now"], ["towatch", count("towatch"), "watchlist"], ["watched", count("watched"), "watched"], ["liked", count("liked"), "👍 liked"], ["disliked", count("disliked"), "👎 didn't like"],
+    ["all", items.length, "titles"], ["suggested", count("suggested"), "suggestions"], ["notint", count("notint"), "🚫 not interested"], ["ready", count("ready"), "ready to watch"],
+    ["free", count("free"), "free to stream"], ["rated", avg + "★", "my avg rating"],
+  ].sort((a, b) => pos(a[0]) - pos(b[0]))
+   .map(([v, b, s]) => `<button class="stat${state.view === v ? " on" : ""}" data-view="${v}"${STATIC ? "" : ` draggable="true"`} title="${VIEWS.find(x => x.key === v).tip}${STATIC ? "" : ". Drag to move"}"><b>${b}</b><span>${s}</span></button>`).join("")
+   + (STATIC || !order.length ? "" : `<button class="link tiles-reset" title="Put the tiles back in their original order">↺ reset order</button>`);
+  $("sub").textContent = STATIC
+    ? `Where to stream in ${data.config.region}, checked ${data.lastChecked || "–"} · updated ${data.fileUpdated}`
+    : `Streaming checked ${data.lastChecked || "–"} · spreadsheet saved ${data.fileUpdated}`;
   const leaving = un.filter(i => /leav/i.test(i.notes));
   $("leaving").innerHTML = leaving.length ? `<div class="leaving">⏳ <b>Leaving soon:</b> ${leaving.map(i => `${esc(i.title)} <span style="opacity:.75">(${esc(i.notes.replace(/\s*Updated.*$/, ""))})</span>`).join(" · ")}</div>` : "";
   const genres = [...new Set(items.flatMap(i => i.genres))].sort(), g = $("genre").value;
@@ -320,7 +450,7 @@ function header(data) {
 
 async function load() {
   try {
-    const r = await fetch("/api/watchlist"); const data = await r.json();
+    const r = await fetch(API, { cache: "no-store" }); const data = await r.json();
     if (data.error) throw new Error(data.error);
     items = data.items; header(data); render(); pollIfPending();
   } catch (e) {
@@ -358,9 +488,29 @@ $("grid").addEventListener("click", e => {
     return;
   }
   const d = e.target.closest(".desc"); if (d) { d.classList.toggle("open"); return; }
+  if (STATIC) return;
+  const box = e.target.closest(".cbox");
+  if (box) {
+    const ctitle = box.dataset.title, cact = e.target.closest("[data-act]")?.dataset.act;
+    if (cact === "comment-open") {
+      e.target.closest("[data-act]").outerHTML = `<form class="cform"><textarea maxlength="1000" placeholder="What did you think? Where are you up to?"></textarea>
+        <div><button type="button" class="link" data-act="comment-cancel">Cancel</button><button type="submit" class="btn primary">Save comment</button></div></form>`;
+      box.querySelector("textarea").focus();
+    }
+    if (cact === "comment-cancel") render();
+    if (cact === "comment-del" && confirm("Delete this comment?"))
+      save(box, ctitle, { deleteComment: +e.target.closest("[data-act]").dataset.i }, "Comment deleted");
+    return;
+  }
   const row = e.target.closest(".footer-row"); if (!row) return;
   const title = row.dataset.title, it = items.find(i => i.title === title); if (!it) return;
   const act = e.target.closest("[data-act]")?.dataset.act, star = e.target.closest(".rate s");
+  if (act === "notint") return save(row, title, { notInterested: !it.notInterested },
+    it.notInterested ? `${title} is back in your suggestions` : `🚫 Hid ${title}. You'll see fewer like it`);
+  if (act === "watchlist") return save(row, title, { watchlist: !it.onWatchlist },
+    it.onWatchlist ? `Took ${title} off your watchlist` : `📋 Added ${title} to your watchlist`);
+  if (act === "watching") return save(row, title, { watching: !it.watching },
+    it.watching ? `Removed the watching label from ${title}` : `▶ ${title} is now marked as currently watching`);
   if (act === "watch") return save(row, title, { watched: true }, `Marked ${title} as watched. Rate it or give it a thumb`);
   if (act === "unwatch") return save(row, title, { watched: false, rating: null, liked: null }, `${title} moved back to your list`);
   if (act === "remove") {
@@ -370,12 +520,13 @@ $("grid").addEventListener("click", e => {
   if (act === "clear") return save(row, title, { rating: null }, `Cleared rating for ${title}`);
   if (act === "up" || act === "down") {
     const liked = it.liked === act ? null : act;    // clicking the same thumb again clears it
-    return save(row, title, { watched: true, liked },
+    return save(row, title, it.watching ? { liked } : { watched: true, liked },
       liked === "up" ? `👍 Liked ${title}` : liked === "down" ? `👎 ${title} wasn't for you` : `Cleared thumbs for ${title}`);
   }
   if (star) {
     const v = starValue(star, e);
-    return save(row, title, { watched: true, rating: v }, `Rated ${title} ${stars(v)} (${ratingWord[Math.floor(v)]})`);
+    return save(row, title, it.watching ? { rating: v } : { watched: true, rating: v },
+      `Rated ${title} ${stars(v)} (${ratingWord[Math.floor(v)]})${it.watching ? ". Still marked as currently watching" : ""}`);
   }
 });
 
@@ -387,7 +538,7 @@ function starValue(star, e) {
 const ratingWord = { 1: "Not good", 2: "Meh", 3: "Good", 4: "Great", 5: "Amazing" };
 // Hover preview: light up stars under the cursor and show the value + meaning
 $("grid").addEventListener("mousemove", e => {
-  const star = e.target.closest(".rate s"); if (!star) return;
+  const star = e.target.closest(".rate s"); if (!star || STATIC) return;
   const rate = star.parentElement, v = starValue(star, e);
   rate.querySelectorAll("s").forEach(s => s.className = v >= +s.dataset.i ? "full" : v >= +s.dataset.i - .5 ? "half" : "");
   rate.nextElementSibling.textContent = `${v} · ${ratingWord[Math.floor(v)]}`;
@@ -396,12 +547,14 @@ $("grid").addEventListener("mouseout", e => {
   const rate = e.target.closest(".rate"); if (!rate || rate.contains(e.relatedTarget)) return;
   const r = rate.dataset.r === "" ? null : +rate.dataset.r, card = rate.closest(".card");
   rate.innerHTML = rateStars(r);
-  rate.nextElementSibling.textContent = r != null ? r : card.classList.contains("watched") ? "Rate it" : "";
+  const inProgress = card.classList.contains("is-watching");
+  rate.nextElementSibling.textContent = r != null ? r + (inProgress ? " so far" : "") : card.classList.contains("watched") || inProgress ? "Rate it" : "";
 });
 
 let pollTimer;
 function pollIfPending() {
   clearTimeout(pollTimer);
+  if (STATIC) return;
   if (items.some(i => i.pending || !i.poster)) pollTimer = setTimeout(refresh, 8000);
 }
 async function refresh() {
@@ -426,23 +579,44 @@ $("addForm").addEventListener("submit", async e => {
   btn.disabled = true; btn.textContent = "Adding…";
   try {
     const r = await fetch("/api/add", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: f.elements.title.value, type: f.elements.type.value, with: f.elements.with.value, why: f.elements.why.value }) });
+      body: JSON.stringify({ title: f.elements.title.value, type: f.elements.type.value, with: f.elements.with.value,
+                             why: f.elements.why.value, status: f.elements.status.value }) });
     const data = await r.json();
     if (data.error) throw new Error(data.error);
     $("addDlg").close();
-    state.keep.add(data.added); items = data.items; header(data);
+    const status = f.elements.status.value;
+    state.keep.add(data.added); items = data.items;
+    state.view = status ? "watched" : "towatch";     // want-to-watch → your watchlist; watching/watched → Watched view
+    $("sort").value = defaultSort(VIEWS.find(v => v.key === state.view));
     $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = ""; $("person").value = "";
-    render(); pollIfPending();
-    toast(`Added ${data.added}. Looking up details…`);
-    document.querySelector(".card .avail.pending")?.closest(".card").scrollIntoView({ behavior: "smooth", block: "center" });
+    header(data); render(); pollIfPending();
+    toast(`Added ${data.added}${status === "watching" ? " as currently watching" : status === "watched" ? " as watched. Rate it" : " to your watchlist"}. Looking up details…`);
+    const card = [...document.querySelectorAll(".card")].find(c => c.querySelector(".title")?.textContent === data.added);
+    if (card) { card.classList.add("just"); card.scrollIntoView({ behavior: "smooth", block: "center" }); }
   } catch (err) { toast(`Couldn't add: ${err.message}`, true); }
   finally { btn.disabled = false; btn.textContent = "Add"; }
 });
 
+// Once you've dragged cards, lists open in your order (ratings and picks-for-you keep their own sort)
+const defaultSort = v => ORDER.length && !["rating", "foryou"].includes(v?.sort) ? "mine" : v?.sort || "pick";
+
 // Header tiles: click to show that set (click again to go back to your normal list)
 const VIEWS = [
+  { key: "towatch", label: "Your watchlist, most recently added first", tip: "Titles you've put on your watchlist",
+    test: i => i.onWatchlist && !i.watched && !i.watching, sort: "added" },
+  { key: "watching", label: "Watching now: what you're partway through", tip: "Titles you're currently watching",
+    test: i => i.watching, sort: "recent" },
+  { key: "watched", label: "Watched, most recently watched first (plus what you're watching now)", tip: "What you've watched, newest first",
+    test: i => i.watched || i.watching, sort: "added" },
+  { key: "liked", label: "👍 Liked, most recently liked first", tip: "Titles you gave a thumbs up",
+    test: i => i.liked === "up", sort: "added" },
+  { key: "disliked", label: "👎 Didn't like (thumbs down, or rated 2★ or less), most recent first", tip: "Titles you didn't enjoy",
+    test: i => i.liked === "down" || (i.rating != null && i.rating <= 2 && i.liked !== "up"), sort: "added" },
   { key: "all", label: "All titles, including watched", tip: "Show everything, including watched", test: () => true },
-  { key: "watched", label: "Watched", tip: "Show what you've watched", test: i => i.watched, sort: "rating" },
+  { key: "suggested", label: "Suggestions, best match for your taste first (updates as you rate)", tip: "Recommendations picked from your ratings",
+    test: i => !i.watched && !i.watching && !i.onWatchlist, sort: "foryou" },
+  { key: "notint", label: "🚫 Not interested, most recent first (hidden everywhere else)", tip: "Titles you've passed on",
+    test: i => i.notInterested, sort: "added" },
   { key: "ready", get label() { return `Ready to watch on ${MINE.join(", ") || "your services"}`; }, tip: "Unwatched and on your services", test: i => !i.watched && i.avail === "yes" },
   { key: "free", get label() { return `Free to stream (${FREE.join(", ") || "free services"})`; }, tip: "Unwatched and only on free services", test: i => !i.watched && i.avail === "free" },
   { key: "rated", label: "Your ratings, highest first", tip: "Titles you've rated", test: i => i.rating != null, sort: "rating" },
@@ -454,14 +628,87 @@ $("stats").addEventListener("click", e => {
   $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = ""; $("person").value = "";
   state.who = "all"; [...$("tabs").children].forEach(x => x.classList.toggle("on", x.dataset.v === "all"));
   const v = VIEWS.find(x => x.key === state.view);
-  $("sort").value = v?.sort || "pick";
+  $("sort").value = defaultSort(v);
   document.querySelectorAll(".stat").forEach(x => x.classList.toggle("on", x.dataset.view === state.view));
   render();
   document.querySelector(".bar").scrollIntoView({ behavior: "smooth" });
 });
+// Drag a card by its poster to move it (local app only). The new order applies to every list: titles not on
+// screen keep their places, and the visible ones are rearranged among their own positions.
+let dragCard = null, cardsFrom = "";
+const cardTitles = () => [...$("grid").querySelectorAll(".card")].map(x => x.dataset.title);
+$("grid").addEventListener("mousedown", e => {
+  const handle = e.target.closest(".poster"); if (!handle || STATIC) return;
+  handle.closest(".card").draggable = true;
+});
+$("grid").addEventListener("dragstart", e => {
+  dragCard = e.target.closest(".card"); if (!dragCard) return;
+  cardsFrom = cardTitles().join("\n");
+  dragCard.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragCard.dataset.title);
+});
+$("grid").addEventListener("dragover", e => {
+  if (!dragCard) return;
+  e.preventDefault();
+  const over = e.target.closest(".card"); if (!over || over === dragCard) return;
+  const r = over.getBoundingClientRect();
+  over.parentNode.insertBefore(dragCard, e.clientX < r.left + r.width / 2 ? over : over.nextSibling);
+});
+$("grid").addEventListener("drop", e => { if (dragCard) e.preventDefault(); });
+document.addEventListener("mouseup", () => { if (!dragCard) $("grid").querySelectorAll(".card[draggable]").forEach(x => x.removeAttribute("draggable")); });
+$("grid").addEventListener("dragend", () => {
+  if (!dragCard) return;
+  dragCard.classList.remove("dragging"); dragCard.removeAttribute("draggable"); dragCard = null;
+  const shown = cardTitles(); if (shown.join("\n") === cardsFrom) return;
+  const before = cardsFrom.split("\n"), on = new Set(shown);
+  // start from the saved order (or, the first time, what you were looking at), then fill the visible slots
+  const order = ORDER.filter(t => items.some(i => i.title === t));
+  before.forEach(t => { if (!order.includes(t)) order.push(t); });
+  let k = 0; order.forEach((t, i) => { if (on.has(t)) order[i] = shown[k++]; });
+  ORDER = order; $("sort").value = "mine";
+  post("/api/order", document.createElement("div"), { order }, "Order saved");
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#orderReset")) return;
+  ORDER = []; $("sort").value = defaultSort(VIEWS.find(v => v.key === state.view));
+  post("/api/order", document.createElement("div"), { order: [] }, "Your card order is cleared");
+});
+
+// Drag tiles to reorder them (local app only); the order is saved in config and used by the public copy too
+let dragTile = null, dragFrom = "";
+const tileOrder = () => [...$("stats").querySelectorAll(".stat")].map(x => x.dataset.view);
+const saveTiles = order => post("/api/tiles", document.createElement("div"), { order }, order.length ? "Tile order saved" : "Tiles back in their original order");
+$("stats").addEventListener("dragstart", e => {
+  dragTile = e.target.closest(".stat"); if (!dragTile) return;
+  dragFrom = tileOrder().join();
+  dragTile.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragTile.dataset.view);
+});
+$("stats").addEventListener("dragover", e => {
+  const over = e.target.closest(".stat"); if (!dragTile) return;
+  e.preventDefault();
+  if (!over || over === dragTile) return;
+  const r = over.getBoundingClientRect();
+  over.parentNode.insertBefore(dragTile, e.clientX < r.left + r.width / 2 ? over : over.nextSibling);
+});
+$("stats").addEventListener("drop", e => e.preventDefault());
+$("stats").addEventListener("dragend", () => {
+  if (!dragTile) return;
+  dragTile.classList.remove("dragging"); dragTile = null;
+  if (tileOrder().join() !== dragFrom) saveTiles(tileOrder());
+});
+$("stats").addEventListener("click", e => { if (e.target.closest(".tiles-reset")) saveTiles([]); });
+
 $("viewbar").addEventListener("click", e => {
   if (!e.target.closest("[data-clear]")) return;
-  state.view = null; document.querySelectorAll(".stat").forEach(x => x.classList.remove("on")); $("sort").value = "pick"; render();
+  state.view = state.view === "towatch" ? "watched" : "towatch";
+  $("sort").value = defaultSort(VIEWS.find(v => v.key === state.view));
+  document.querySelectorAll(".stat").forEach(x => x.classList.toggle("on", x.dataset.view === state.view)); render();
+});
+
+$("grid").addEventListener("submit", e => {
+  const form = e.target.closest(".cform"); if (!form) return;
+  e.preventDefault();
+  const box = form.closest(".cbox"), text = form.querySelector("textarea").value.trim();
+  if (text) save(box, box.dataset.title, { addComment: text }, `💬 Comment saved on ${box.dataset.title}`);
 });
 
 $("tabs").addEventListener("click", e => {
@@ -469,6 +716,7 @@ $("tabs").addEventListener("click", e => {
   state.who = b.dataset.v; [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b)); render();
 });
 ["q", "person", "type", "genre", "avail", "liked", "sort", "showWatched"].forEach(id => $(id).addEventListener("input", render));
+$("sort").value = "recent";    // matches the default Watching now view
 load();
 </script>
 </body>
