@@ -27,6 +27,7 @@
   .viewbar { margin: 0 32px; padding: 10px 0 0; color: var(--muted); font-size: 13px; display: none; }
   .viewbar.show { display: block; }
   .viewbar b { color: var(--text); }
+  .sug-refresh { margin-left: 8px; }
   .stat b { display: block; font-size: 20px; }
   .stat span { color: var(--muted); font-size: 12px; }
   .leaving { margin: 16px 32px 0; padding: 12px 16px; border-radius: 12px; background: #2a2212; border: 1px solid #5c4813; color: #ffd98a; }
@@ -318,7 +319,10 @@ function render() {
   const plain = sort === "mine" || ["liked", "disliked", "towatch", "notint"].includes(state.view);
   list.sort((a, b) => (plain ? 0 : (a.watched - b.watched) || (b.watching - a.watching)) || by[sort](a, b));
   $("viewbar").className = "viewbar" + (view ? " show" : "");
-  $("viewbar").innerHTML = view ? `Showing <b>${view.label}</b> · <button class="link" data-clear>${view.key === "towatch" ? "show what I've watched" : "show my watchlist"} ✕</button>` : "";
+  $("viewbar").innerHTML = view ? `Showing <b>${view.label}</b> · <button class="link" data-clear>${view.key === "towatch" ? "show what I've watched" : "show my watchlist"} ✕</button>`
+    + (view.key === "suggested" && !STATIC && CFG.lookups ? (state.suggesting
+        ? ` <button class="btn sug-refresh" disabled>⏳ Finding new picks…</button>`
+        : ` <button class="btn sug-refresh" id="sugRefresh" title="Swap in fresh picks based on your latest ratings, comments and passes">↻ New suggestions</button>`) : "") : "";
   $("count").innerHTML = `${list.length} title${list.length === 1 ? "" : "s"}`
     + (STATIC || sort !== "mine" || !ORDER.length ? "" : ` · <button class="link" id="orderReset" title="Forget the order you dragged cards into">↺ clear my order</button>`);
   $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${items.length ? "Nothing matches those filters." : "Your list is empty. Click <b>＋ Add title</b> to start."}</div>`;
@@ -437,6 +441,7 @@ function applyConfig(c) {
 
 function header(data) {
   applyConfig(data.config);
+  if ("suggesting" in data) state.suggesting = data.suggesting;
   buildTaste();
   const w = items.filter(i => i.watched), un = items.filter(i => !i.watched), rated = items.filter(i => i.rating != null);
   const avg = rated.length ? (rated.reduce((s, i) => s + i.rating, 0) / rated.length).toFixed(1) : "–";
@@ -579,7 +584,7 @@ function pollIfPending() {
 // suggestions, another tab): check every 30s while the page is open, and as soon as you come back to it.
 // Skipped while you're typing, dragging or a save is in flight, so nothing jumps under your cursor.
 let lastSeen = "";
-const fingerprint = d => d.fileUpdated + "|" + d.items.length + "|" + d.items.map(i => `${+i.watched}${+i.watching}${+i.onWatchlist}${+i.notInterested}${i.rating ?? ""}${i.liked ?? ""}`).join();
+const fingerprint = d => d.fileUpdated + "|" + !!d.suggesting + "|" + d.items.length + "|" + d.items.map(i => `${+i.watched}${+i.watching}${+i.onWatchlist}${+i.notInterested}${i.rating ?? ""}${i.liked ?? ""}`).join();
 async function liveRefresh() {
   if (STATIC || document.hidden || dragCard || dragTile || document.querySelector(".busy")
       || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && document.activeElement.closest("#grid, #addForm")) return;
@@ -736,6 +741,30 @@ $("stats").addEventListener("dragend", () => {
 });
 $("stats").addEventListener("click", e => { if (e.target.closest(".tiles-reset")) saveTiles([]); });
 
+// Suggestions tab: ↻ asks for fresh picks now, then brings them in when they're ready (they take a minute or two)
+let sugTimer;
+async function watchSuggestions(before) {
+  clearTimeout(sugTimer);
+  try {
+    const data = await (await fetch("/api/watchlist", { cache: "no-store" })).json();
+    if (data.suggesting) { sugTimer = setTimeout(() => watchSuggestions(before), 5000); return; }
+    items = data.items; header(data); render(); lastSeen = fingerprint(data);
+    const fresh = items.filter(i => i.section === "Suggested for you" && !before.has(i.title)).length;
+    toast(fresh ? `✨ ${fresh} new suggestion${fresh === 1 ? "" : "s"} added` : "No new suggestions this time. Try again in a bit");
+  } catch { sugTimer = setTimeout(() => watchSuggestions(before), 5000); }
+}
+$("viewbar").addEventListener("click", async e => {
+  if (!e.target.closest("#sugRefresh")) return;
+  const before = new Set(items.map(i => i.title));
+  state.suggesting = true; render();
+  try {
+    const r = await fetch("/api/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    toast(data.started ? "Finding new picks for you. They'll appear here in a minute or two" : "Already finding new picks. They'll appear here shortly");
+    sugTimer = setTimeout(() => watchSuggestions(before), 5000);
+  } catch (err) { state.suggesting = false; render(); toast(`Couldn't refresh suggestions: ${err.message}`, true); }
+});
 $("viewbar").addEventListener("click", e => {
   if (!e.target.closest("[data-clear]")) return;
   state.view = state.view === "towatch" ? "watched" : "towatch";

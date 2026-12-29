@@ -39,7 +39,7 @@ class App:
             f = (cache.get(i["title"]) or {}).get("file")
             i["poster"] = f"/posters/{urllib.parse.quote(f)}" if f else None
         c = self.cfg
-        return {"items": items, "lastChecked": last,
+        return {"items": items, "lastChecked": last, "suggesting": self.suggester.running,
                 "fileUpdated": datetime.datetime.fromtimestamp(mtime).strftime("%-d %b %Y, %-I:%M %p"),
                 "config": {"title": c["title"], "region": c.region_name, "me": c.me, "partner": c.partner, "both": c.both,
                            "who": c.who_options, "myServices": c["my_services"], "freeServices": c.free,
@@ -116,7 +116,7 @@ def make_handler(app):
 
         def do_POST(self):
             if not self._local_only(): return
-            if self.path not in ("/api/update", "/api/add", "/api/remove", "/api/tiles", "/api/order"): return self._send(404, b"Not found", "text/plain")
+            if self.path not in ("/api/update", "/api/add", "/api/remove", "/api/tiles", "/api/order", "/api/suggest"): return self._send(404, b"Not found", "text/plain")
             if not self.headers.get("Content-Type", "").startswith("application/json"): return self._send(415, b"JSON only", "text/plain")
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
@@ -124,6 +124,10 @@ def make_handler(app):
                     title = app.add(body)
                     app.publisher.poke()
                     return self._json(200, {**app.data(), "added": title})
+                if self.path == "/api/suggest":
+                    if not app.cfg.claude: return self._json(400, {"error": "Suggestions need Claude Code installed"})
+                    started = app.suggester.run_now()
+                    return self._json(200, {**app.data(), "started": started})
                 if self.path == "/api/tiles":
                     app.cfg["tile_order"] = [str(k) for k in body.get("order") or []][:30]
                     config_mod.save(app.cfg)

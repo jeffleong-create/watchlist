@@ -16,6 +16,7 @@ from . import lookup, sheet
 CAP = 100                    # most suggestions waiting at once
 BATCH = 15                   # most new picks per run while filling up
 ROTATE = 5                   # picks swapped per run once full
+MANUAL = 10                  # picks per press of the page's refresh button
 ROTATE_HOURS = 72            # with no activity: rotate this often once full (below CAP it always tops up)
 QUIET = 120                  # seconds to wait after your last review, so a burst of reviews is one refresh
 CHECK_EVERY = 3 * 3600       # how often the app checks whether a run is due (seconds)
@@ -114,13 +115,26 @@ class Scheduler:
             if self._timer: self._timer.cancel()
             self._timer = threading.Timer(self.delay, self._go); self._timer.daemon = True; self._timer.start()
 
-    def _go(self):
+    @property
+    def running(self): return self._running
+
+    def run_now(self, n=MANUAL):
+        """The page's refresh button: fresh picks right away, even if the list is full. False if one is already running."""
+        with self._lock:
+            if self._running: return False
+            if self._timer: self._timer.cancel(); self._timer = None
+            self._running, self._again = True, False
+        threading.Thread(target=self._go, kwargs={"n": n, "claimed": True}, daemon=True).start()
+        return True
+
+    def _go(self, n=None, claimed=False):
         with self._lock:
             self._timer = None
-            if self._running: return
+            if self._running and not claimed: return
             self._running, self._again = True, False
         try:
-            if due(self.cfg) and run(self.cfg, log=lambda m: print(f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S} {m}", flush=True)):
+            log = lambda m: print(f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S} {m}", flush=True)
+            if (n or due(self.cfg)) and run(self.cfg, n=n, log=log):
                 self.on_added()
                 items, _ = sheet.read_items(self.cfg)
                 if len(_pool(items)) < CAP: self._again = True      # still short: next batch straight after
