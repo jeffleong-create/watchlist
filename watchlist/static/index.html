@@ -28,6 +28,16 @@
   .viewbar.show { display: block; }
   .viewbar b { color: var(--text); }
   .sug-refresh { margin-left: 8px; }
+  #more { margin: 8px 32px 40px; }
+  #more h2 { font-size: 18px; margin: 18px 0 4px; }
+  #more .msub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  #more ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+  #more li { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line);
+             border-radius: 10px; padding: 8px 12px; }
+  #more .mt { flex: 1; min-width: 0; }
+  #more .mt b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #more .mt span { color: var(--muted); font-size: 12px; }
+  #more li.added { opacity: .6; }
   .stat b { display: block; font-size: 20px; }
   .stat span { color: var(--muted); font-size: 12px; }
   .leaving { margin: 16px 32px 0; padding: 12px 16px; border-radius: 12px; background: #2a2212; border: 1px solid #5c4813; color: #ffd98a; }
@@ -203,6 +213,7 @@
 </div>
 <div class="viewbar" id="viewbar"></div>
 <main id="grid"></main>
+<section id="more" hidden></section>
 <div id="toast"></div>
 <dialog id="addDlg">
   <form id="addForm" method="dialog">
@@ -252,17 +263,24 @@ function matchScore(it) {
   const gs = it.genres.reduce((t, x) => t + (TASTE.g[x] || 0), 0) / Math.max(1, it.genres.length);
   const ps = [...it.creators, ...it.cast].reduce((t, x) => t + (TASTE.p[x] || 0), 0);
   const q = it.letterboxd != null ? (num(it.letterboxd) - 3.5) * 2 : it.imdb != null ? num(it.imdb) - 7 : 0;
-  return gs + 1.5 * ps + (q || 0) + (it.section === "Suggested for you" ? 1 : 0);
+  return gs + 1.5 * ps * (gs > 0 ? 1 : 0.3) + (q || 0) + (it.section === "Suggested for you" ? 1 : 0);
 }
-function becauseOf(it) {           // the liked title it has most in common with
-  let best = null, bestS = 0;
+// Why a starter pick might suit you, said honestly: a liked title sharing a genre ("Because you liked X"), or failing
+// that a person in common ("With Stellan Skarsgård, from Chernobyl"). A shared actor alone isn't a matching taste.
+const BROAD = new Set(["Drama", "Comedy"]);
+function becauseOf(it) {
+  let best = null, bestS = 0, crew = null, crewS = 0;
   for (const { it: r, w } of TASTE.src) {
     if (w <= 0 || r === it) continue;
-    const people = [...r.creators, ...r.cast].filter(x => it.creators.includes(x) || it.cast.includes(x)).length;
-    const sc = (r.genres.filter(x => it.genres.includes(x)).length + 3 * people) * w;
-    if (sc > bestS) { bestS = sc; best = r; }
+    const shared = [...r.creators, ...r.cast].filter(x => it.creators.includes(x) || it.cast.includes(x));
+    // broad genres say little ("Comedy" alone doesn't make Schitt's Creek like Parasite); the same main genre says more
+    const g = r.genres.filter(x => it.genres.includes(x)).reduce((t, x) => t + (BROAD.has(x) ? 0.5 : 1), 0)
+            + (it.genres[0] && it.genres[0] === r.genres[0] ? 1 : 0) + shared.length;
+    const sc = g * (1 + w / 10);                                     // closest match first; how much you liked it breaks ties
+    if (g >= 1.5) { if (sc > bestS) { bestS = sc; best = r; } }
+    else if (shared.length && shared.length * w > crewS) { crewS = shared.length * w; crew = { name: shared[0], from: r.title }; }
   }
-  return best?.title;
+  return best ? `✨ Because you liked <b>${esc(best.title)}</b>` : crew ? `🎭 With ${esc(crew.name)}, from <b>${esc(crew.from)}</b>` : "";
 }
 
 // a view's own rule, plus: titles you're not interested in only appear in their tab (and in "titles")
@@ -325,6 +343,7 @@ function render() {
         : ` <button class="btn sug-refresh" id="sugRefresh" title="Swap in fresh picks based on your latest ratings, comments and passes">↻ New suggestions</button>`) : "") : "";
   $("count").innerHTML = `${list.length} title${list.length === 1 ? "" : "s"}`
     + (STATIC || sort !== "mine" || !ORDER.length ? "" : ` · <button class="link" id="orderReset" title="Forget the order you dragged cards into">↺ clear my order</button>`);
+  renderMore(exact ? $("person").value.trim() : "");
   $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${items.length ? "Nothing matches those filters." : "Your list is empty. Click <b>＋ Add title</b> to start."}</div>`;
 }
 
@@ -334,6 +353,57 @@ function runtimeLabel(it) {
   if (it.type === "TV") return `~${m} min episodes`;
   return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m} min`;
 }
+
+// "More from <person>": their whole filmography from Wikidata, minus what's already on your list, with quick adds
+const moreCache = {}, moreAdded = new Set();
+const normT = t => String(t).toLowerCase().replace(/[^a-z0-9]/g, "");
+// words of a title, with numbers spelled out and & as "and" ("dune part 3" ~ "Dune: Part Three")
+const NUMW = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine" };
+const words = t => String(t).toLowerCase().replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(Boolean).map(w => NUMW[w] || w);
+const roleName = { director: "Director", cast: "Actor", creator: "Creator", voice: "Voice" };
+function renderMore(name) {
+  const box = $("more");
+  if (!name || STATIC) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  const data = moreCache[name.toLowerCase()];
+  if (!data) {
+    box.innerHTML = `<h2>More from ${esc(name)}</h2><div class="msub">🎬 Looking up everything ${esc(name)} has directed or starred in… (the first time can take up to a minute)</div>`;
+    if (!moreCache["…" + name.toLowerCase()]) {
+      moreCache["…" + name.toLowerCase()] = true;
+      fetch(`/api/person?name=${encodeURIComponent(name)}`).then(r => r.json()).then(d => {
+        moreCache[name.toLowerCase()] = d.error ? { error: d.error, credits: [] } : d;
+      }).catch(e => { moreCache[name.toLowerCase()] = { error: e.message, credits: [] }; })
+        .finally(() => { delete moreCache["…" + name.toLowerCase()]; if ($("person").value.trim().toLowerCase() === name.toLowerCase()) renderMore(name); });
+    }
+    return;
+  }
+  if (data.error) { box.innerHTML = `<h2>More from ${esc(name)}</h2><div class="msub">Couldn't look up their other work right now (${esc(data.error)}). Try again later.</div>`; return; }
+  const have = new Set(items.map(i => normT(i.title)));
+  // also count it as on your list when one of this person's titles there covers it under another name
+  // ("Dune: Part One & Two" covers Dune and Dune: Part Two; "dune part 3" is Dune: Part Three)
+  const theirs = items.filter(i => [...i.creators, ...i.cast].some(n => n.toLowerCase() === name.toLowerCase())).map(i => new Set(words(i.title)));
+  const covered = c => { const w = words(c.title); return w.length && theirs.some(t => w.every(x => t.has(x))); };
+  const rest = data.credits.filter(c => (!have.has(normT(c.title)) && !covered(c)) || moreAdded.has(c.title));
+  const onList = data.credits.length - rest.length, year = new Date().getFullYear();
+  box.innerHTML = `<h2>More from ${esc(name)}</h2>
+    <div class="msub">${data.credits.length ? `${data.credits.length} films and shows in total${onList ? `, ${onList} already on your list (above)` : ""}. Newest first.` : "Wikidata doesn't list any films or shows for them."}</div>
+    <ul>${rest.map(c => `<li class="${moreAdded.has(c.title) ? "added" : ""}">
+      <div class="mt"><b title="${esc(c.title)}">${esc(c.title)}</b><span>${c.year ? (c.year > year ? `Coming ${c.year}` : c.year) : "Year unknown"} · ${c.type} · ${c.roles.map(r => roleName[r] || r).join(", ")}</span></div>
+      ${moreAdded.has(c.title) ? `<span class="msub">Added ✓</span>` : `<button class="btn" data-more="" data-title="${esc(c.title)}" data-type="${c.type}" title="Add to your watchlist">＋ Watchlist</button>
+      <button class="btn" data-more="watched" data-title="${esc(c.title)}" data-type="${c.type}" title="Add it as already watched">✓ Watched</button>`}</li>`).join("")}</ul>`;
+}
+$("more").addEventListener("click", async e => {
+  const b = e.target.closest("[data-more]"); if (!b) return;
+  const { title, type } = b.dataset, status = b.dataset.more, who = $("person").value.trim();
+  b.closest("li").classList.add("busy");
+  try {
+    const r = await fetch("/api/add", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, type, with: CFG.me, status, why: `From ${who}'s films and shows` }) });
+    const data = await r.json(); if (data.error) throw new Error(data.error);
+    moreAdded.add(title); items = data.items; header(data); render(); lastSeen = fingerprint(data); pollIfPending();
+    toast(status === "watched" ? `✓ Added ${title} as watched. Rate it when you're ready` : `📋 Added ${title} to your watchlist. Looking up details…`);
+  } catch (err) { b.closest("li").classList.remove("busy"); toast(`Couldn't add ${title}: ${err.message}`, true); }
+});
 
 function watchlistBtn(it) {
   return `<button class="btn${it.onWatchlist ? " watchlist-on" : ""}" data-act="watchlist" title="${it.onWatchlist ? "Take it off your watchlist"
@@ -378,7 +448,7 @@ function card(it) {
     ${people(it)}
     ${it.snacks ? `<div class="snacks"><span class="lbl">🍿 Pair with</span>${esc(it.snacks).split(" · ").join(' <span class="dot">·</span> ')}</div>` : ""}
     ${it.why ? `<div class="why">📌 ${esc(it.why)}</div>` : ""}
-    ${!it.watched && !it.watching && it.section !== "Suggested for you" && becauseOf(it) ? `<div class="because">✨ Because you liked <b>${esc(becauseOf(it))}</b></div>` : ""}
+    ${!it.watched && !it.watching && it.section !== "Suggested for you" && becauseOf(it) ? `<div class="because">${becauseOf(it)}</div>` : ""}
     ${note}
     <div class="chips">${it.genres.map(g => `<span class="chip">${esc(g)}</span>`).join("")}</div>
     ${commentsBlock(it)}

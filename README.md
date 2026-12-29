@@ -6,7 +6,8 @@ Excel spreadsheet that you own. Keep it on your computer or in Google Drive, Dro
 Numbers or Google Sheets.
 
 - **Browse** by who it's for, genre, TV or movie, and what's on your services or free to stream. Sort by IMDb,
-  Letterboxd, your own rating or shortest first, and search by title, actor or director. Every title shows its IMDb and
+  Letterboxd, your own rating or shortest first, and search by title, actor or director. Click a director or actor to
+  see everything they've made (from Wikidata), with one-click add to your watchlist. Every title shows its IMDb and
   Letterboxd ratings and its running time (episode length for TV). Each title lists every service it's on in your
   country (paid, free-to-air and free apps), whether or not you subscribe.
 - **Arrange** it your way: drag the tiles along the top, and drag titles by their poster into your own order.
@@ -144,6 +145,7 @@ watchlist/
   lookup.py     web lookups via the Claude Code CLI (`claude -p`, web search/fetch tools only)
   suggest.py    keeps suggestions topped up and rotating from your ratings
   publish.py    the optional read-only website (Cloudflare Pages or Netlify)
+  people.py     directors' and actors' filmographies (Wikidata), cached for a month
   posters.py    poster lookup and cache (TVmaze, Wikipedia, iTunes)
   static/       the web page (one HTML file, no build step)
   prompts/      instructions used for the lookups

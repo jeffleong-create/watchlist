@@ -6,7 +6,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import config as config_mod, lookup, posters, publish, sheet, suggest
+from . import config as config_mod, lookup, people, posters, publish, sheet, suggest
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -102,6 +102,14 @@ def make_handler(app):
             if path == "/api/watchlist":
                 try: self._json(200, app.data())
                 except Exception as e: self._json(500, {"error": str(e)})
+            elif path == "/api/person":                 # a director's / actor's full filmography
+                name = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("name", [""])[0].strip()
+                if not name: return self._json(400, {"error": "name needed"})
+                try:
+                    items, _ = sheet.read_items(app.cfg)
+                    mine = [i["title"] for i in items if name.lower() in (n.lower() for n in i["creators"] + i["cast"])]
+                    self._json(200, people.filmography(app.cfg, name, mine))
+                except Exception as e: self._json(502, {"error": f"couldn't look up {name}: {e}"})
             elif path.startswith("/posters/"):
                 name = os.path.basename(urllib.parse.unquote(path))
                 full = os.path.join(app.cfg.posters_dir, name)
