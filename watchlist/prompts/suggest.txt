@@ -1,13 +1,35 @@
-Recommend {N} movies or TV shows for someone in {REGION_NAME}, based on their ratings.
+Keep a personal list of movie and TV suggestions fresh for someone in {REGION_NAME}, based on their taste.
+Each list is newest first, so weigh the top of each list most: it shows where their taste is heading.
 
-They LOVED / rated highly:
+They LOVED (rated 4+ out of 5, or 👍):
 {LIKED}
 
-They did NOT enjoy:
+They CHOSE to watch these (on their watchlist, watching now, or watched with no verdict yet). Interest, not a verdict:
+{WANTED}
+
+They did NOT enjoy (rated 2.5 or less, or 👎):
 {DISLIKED}
+
+They marked these NOT INTERESTED. Steer clear of titles like them (same tone, genre, premise or style), unless something
+in their LOVED list clearly overrides that:
+{PASSED}
+
+Their own COMMENTS on titles, in their words, with where each title stands for them. These say WHY they liked or
+disliked something (tone, pace, actors, how they like to watch), so use them to read their taste and to judge the
+waiting suggestions too. They can override the lists above:
+{COMMENTS}
+
+Suggestions already waiting for them, which they haven't touched yet:
+{WAITING}
 
 Do NOT suggest anything in this list (already on their list, watched, or suggested before and passed over):
 {EXCLUDE}
+
+Task:
+1. "drop": from the waiting suggestions, list the ones that no longer fit their taste, mainly anything close to what they
+   marked not interested or didn't enjoy. Use the exact titles as written above. Only drop clear mismatches (at most 15),
+   or none.
+2. "titles": {N} new picks, plus one extra for every title you drop, so the list stays full.
 
 Rules:
 - Mix TV and movies. Only titles already released, ideally streaming in {REGION_NAME} on one of: {MY_SERVICES} (free services are fine too: {FREE_SERVICES}).
@@ -16,8 +38,9 @@ Rules:
 
 For each title return:
 - "title", "type" ("Movie" or "TV")
-- "because": the 1-2 titles from their LOVED list it's most like
-- "why": one short sentence on why they'd like it, e.g. "Twisty ensemble whodunnit like Knives Out"
+- "because": the 1-2 titles from their LOVED (or CHOSE) list it's most like
+- "why": one short sentence on why they'd like it, e.g. "Twisty ensemble whodunnit like Knives Out". If one of their
+  comments is the reason, say so, e.g. "Easy to savour an episode at a time, the way you're watching Nobody Wants This"
 - "services": streaming services in {REGION_NAME} (common names, e.g. {SERVICE_EXAMPLES}); [] if rent/buy only
 - "genres": 1-3 from: {GENRES}
 - "imdb": IMDb rating out of 10
@@ -25,9 +48,10 @@ For each title return:
 - "description": spoiler-free, 1-2 sentences, max ~30 words
 - "directors": movie director(s) or TV creator(s)
 - "cast": up to 4 key cast
+- "runtime": for a movie its running time in minutes; for TV the usual episode length in minutes (e.g. 30, 55)
 - "snacks": a fun themed snack + drink pairing, formatted "food · drink", max ~15 words
 
 Output ONLY this, with no other text:
 <<<JSON
-[{"title": "…", "type": "Movie", "because": ["…"], "why": "…", "services": ["…"], "genres": ["…"], "imdb": 7.8, "letterboxd": 3.9, "description": "…", "directors": ["…"], "cast": ["…"], "snacks": "… · …"}]
+{"drop": ["…"], "titles": [{"title": "…", "type": "Movie", "because": ["…"], "why": "…", "services": ["…"], "genres": ["…"], "imdb": 7.8, "letterboxd": 3.9, "description": "…", "directors": ["…"], "cast": ["…"], "runtime": 120, "snacks": "… · …"}]}
 JSON>>>

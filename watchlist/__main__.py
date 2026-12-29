@@ -21,7 +21,7 @@ import sys
 import textwrap
 
 from . import config as config_mod
-from . import lookup, publish, sheet, suggest
+from . import lookup, posters, publish, sheet, suggest
 
 APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABEL_WEB, LABEL_UPDATE = "com.watchlist.app.web", "com.watchlist.app.update"
@@ -196,6 +196,9 @@ def cmd_update(args):
     if not cfg.claude: return notify(cfg, "Skipped: Claude Code isn't installed")
     if not os.path.exists(cfg.sheet): return notify(cfg, f"Skipped: spreadsheet not found at {cfg.sheet}")
     if sheet.excel_open(cfg): return notify(cfg, "Skipped: the spreadsheet is open in Excel. Close it and run the update again")
+    if not args.dry_run:                          # free sources first, so the web lookup only covers what's left
+        try: sheet.fill_runtimes(cfg, lambda t, k, d: posters.runtime(cfg, t, k, d), log=log)
+        except Exception as e: log(f"runtimes failed: {e}")
     try: titles = sheet.unwatched(cfg, args.limit, args.all)
     except PermissionError: return notify(cfg, "Failed: macOS blocked access to the spreadsheet. See README (Full Disk Access)")
     if not titles: return notify(cfg, "Nothing to check, everything is watched")

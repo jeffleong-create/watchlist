@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import time
+import zipfile
 from contextlib import contextmanager
 
 from openpyxl import Workbook, load_workbook
@@ -37,7 +38,7 @@ LIKED = {"up": "👍", "down": "👎"}
 def columns(cfg):
     return [("Watched", 10), ("Title", 40), ("Type", 8), (cfg.streaming_header, 30), ("Watch with", 12),
             ("Section", 28), ("Why", 45), ("Rating (1-5)", 13), ("Stars", 14), ("Can watch now?", 15),
-            ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Liked", 8),
+            ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Runtime (min)", 13), ("Liked", 8),
             ("Description", 60), ("Director / Creator", 28), ("Key cast", 50), ("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12), ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14),
             ("Not interested", 14), ("Comments", 50)]
 
@@ -82,13 +83,24 @@ def header_map(ws):
     return col
 
 
+def _load(path, tries=6):
+    """Cloud drives (e.g. Google Drive streaming) can hand over a half-downloaded file for a moment, so retry."""
+    for i in range(tries):
+        try: return load_workbook(path)
+        except (zipfile.BadZipFile, EOFError, KeyError):
+            if i == tries - 1: raise RuntimeError(f"{os.path.basename(path)} is still downloading or syncing from your cloud "
+                                                  "drive. Wait a moment and reload") from None
+            time.sleep(2)
+
+
 def open_book(cfg, writing=True):
     if writing and excel_open(cfg): raise RuntimeError(f"{os.path.basename(cfg.sheet)} is open in Excel, so close it and try again")
-    wb = load_workbook(cfg.sheet)
+    wb = _load(cfg.sheet)
     ws = wb["Watchlist"]
     col = header_map(ws)
     for name, width in (("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12),       # added in later versions
-                        ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14), ("Not interested", 14), ("Comments", 50)):
+                        ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14), ("Not interested", 14), ("Comments", 50),
+                        ("Runtime (min)", 13)):
         if not writing or name in col: continue
         c = ws.cell(1, ws.max_column + 1, name)
         c.font, c.fill = HDR_FONT, HDR_FILL
@@ -342,9 +354,11 @@ def read_items(cfg):
             "rating": num(g(row, "Rating (1-5)")), "notes": g(row, "Availability notes") or "",
             "genres": split(g(row, "Genre")), "imdb": g(row, "IMDb (/10)"),
             "letterboxd": None if isinstance(lb, str) and lb.startswith("n/a") else lb,
+            "notOnLetterboxd": isinstance(lb, str) and lb == NO_LB,
             "liked": {"👍": "up", "👎": "down"}.get(str(g(row, "Liked") or "").strip()),
             "description": g(row, "Description") or "", "creators": split(g(row, "Director / Creator")),
             "cast": split(g(row, "Key cast")),
+            "runtime": g(row, "Runtime (min)") if isinstance(g(row, "Runtime (min)"), (int, float)) else None,
             "ratedOn": _iso(g(row, "Rated on")),
             "snacks": g(row, "Snack pairing") or "",
             "onWatchlist": str(g(row, "On watchlist") or "").strip().lower() == "yes",
@@ -370,7 +384,7 @@ def missing(v):
 
 
 NEED_FIELDS = {"genres": "Genre", "imdb": "IMDb (/10)", "letterboxd": "Letterboxd (/5)", "description": "Description",
-               "directors": "Director / Creator", "cast": "Key cast", "snacks": "Snack pairing"}
+               "directors": "Director / Creator", "cast": "Key cast", "snacks": "Snack pairing", "runtime": "Runtime (min)"}
 
 
 def unwatched(cfg, limit=None, everything=False):
@@ -439,6 +453,9 @@ def edit(cfg, title, changes):
                 stamp.number_format = "d mmm yyyy"
             cell.value = None if v is None else int(v) if v == int(v) else v
         if "liked" in changes and "Liked" in col: ws.cell(r, col["Liked"]).value = LIKED.get(changes["liked"])
+        if changes.get("watched") and not was["watched"] and "watchlist" not in changes and was["watchlist"]:
+            changes["watchlist"] = False                  # watched it: it comes off the watchlist (re-add it to rewatch)
+            _stamp(ws, col, r, "Watchlist on", False)
         if "watchlist" in changes: ws.cell(r, col["On watchlist"]).value = "Yes" if changes["watchlist"] else None
         wb.save(cfg.sheet)
 
@@ -514,6 +531,8 @@ def fill(ws, col, r, info, kind, only_empty):
     put("Description", (info.get("description") or "").strip()[:300] or None)
     put("Director / Creator", ", ".join(str(x).strip() for x in (info.get("directors") or [])[:3]) or None)
     put("Key cast", ", ".join(str(x).strip() for x in (info.get("cast") or [])[:4]) or None)
+    rt = info.get("runtime")
+    put("Runtime (min)", round(rt) if isinstance(rt, (int, float)) and 5 <= rt <= 400 else None)
     put("Snack pairing", (info.get("snacks") or "").strip()[:150] or None)
 
 
@@ -540,14 +559,35 @@ SUGGESTED = "Suggested for you"
 
 
 def taste(cfg):
-    """(liked, disliked, all titles) from ratings and thumbs, newest first, for the suggestion prompt."""
+    """Your taste for the suggestion prompt, newest first: loved, chosen to watch, didn't enjoy, not interested,
+    plus every title already on the list (never suggested again)."""
     items, _ = read_items(cfg)
-    rated = sorted((i for i in items if i["rating"] is not None or i["liked"]), key=lambda i: i["ratedOn"] or "", reverse=True)
-    liked = [f'{i["title"]} ({i["type"]}{", " + str(i["rating"]) + "/5" if i["rating"] is not None else ""}{", 👍" if i["liked"] == "up" else ""})'
+    desc = lambda i, extra="": f'{i["title"]} ({i["type"]}{", " + ", ".join(i["genres"]) if i["genres"] else ""}{extra})'
+    newest = lambda xs, key: sorted(xs, key=lambda i: i[key] or "", reverse=True)
+    rated = newest([i for i in items if i["rating"] is not None or i["liked"]], "ratedOn")
+    loved = [desc(i, (f", {i['rating']}/5" if i["rating"] is not None else "") + (", 👍" if i["liked"] == "up" else ""))
              for i in rated if (i["rating"] or 0) >= 4 or i["liked"] == "up"]
-    disliked = [f'{i["title"]} ({i["type"]})' for i in rated if (i["rating"] is not None and i["rating"] <= 2.5) or i["liked"] == "down"]
-    disliked += [f'{i["title"]} ({i["type"]}, marked not interested)' for i in items if i["notInterested"]]
-    return liked[:25], disliked[:15], [i["title"] for i in items]
+    disliked = [desc(i, (f", {i['rating']}/5" if i["rating"] is not None else "") + (", 👎" if i["liked"] == "down" else ""))
+                for i in rated if (i["rating"] is not None and i["rating"] <= 2.5) or i["liked"] == "down"]
+    # chose to watch it (watchlist / watching / watched without a verdict yet): interest, not yet a verdict
+    wanted = [desc(i, ", watching now" if i["watching"] else ", watched" if i["watched"] else ", on watchlist")
+              for i in newest([i for i in items if (i["onWatchlist"] or i["watching"] or i["watched"]) and i["rating"] is None
+                               and not i["liked"] and not i["notInterested"]], "watchlistOn")]
+    passed = [desc(i) for i in newest([i for i in items if i["notInterested"]], "notInterestedOn")]
+    # your own words on a title, with where it stands for you, newest comment first
+    def when(c):
+        try: return datetime.datetime.strptime(c["when"], "%d %b %Y %H:%M")
+        except (ValueError, TypeError, KeyError): return datetime.datetime.min
+    def stands(i):
+        return ("loved" if (i["rating"] or 0) >= 4 or i["liked"] == "up" else
+                "didn't enjoy" if (i["rating"] is not None and i["rating"] <= 2.5) or i["liked"] == "down" else
+                "not interested" if i["notInterested"] else "watching" if i["watching"] else
+                "watched" if i["watched"] else "on watchlist" if i["onWatchlist"] else "not started")
+    commented = sorted((i for i in items if i["comments"]), key=lambda i: max(map(when, i["comments"])), reverse=True)
+    notes = [desc(i, f", {stands(i)}" + (f", {i['rating']}/5" if i["rating"] is not None else "")) + ": "
+             + " / ".join(f'"{c["text"].strip()[:200]}"' for c in i["comments"][-3:]) for i in commented]
+    return {"loved": loved[:30], "wanted": wanted[:25], "disliked": disliked[:20], "passed": passed[:30],
+            "comments": notes[:30], "existing": [i["title"] for i in items]}
 
 
 def add_suggestions(cfg, recs):
@@ -583,6 +623,33 @@ def add_suggestions(cfg, recs):
         _extend_table(ws, last)
         if added: wb.save(cfg.sheet)
     return added
+
+
+def fill_runtimes(cfg, find, log=print):
+    """Fill empty Runtime (min) cells from free sources. find(title, kind, directors) returns minutes or None."""
+    _, ws, col = open_book(cfg, writing=False)
+    todo = [(ws.cell(r, col["Title"]).value, ws.cell(r, col["Type"]).value or "Movie", split(ws.cell(r, col["Director / Creator"]).value))
+            for r in range(2, last_row(ws, col) + 1)
+            if ws.cell(r, col["Title"]).value and ("Runtime (min)" not in col or missing(ws.cell(r, col["Runtime (min)"]).value))]
+    found, pending = {}, {}
+
+    def save():                                   # in batches, so a long run keeps what it has found so far
+        if not pending: return
+        with lock(cfg, 60):
+            wb, ws, col = open_book(cfg)
+            for t, m in pending.items():
+                try: ws.cell(find_row(ws, col, t), col["Runtime (min)"]).value = m
+                except KeyError: pass
+            wb.save(cfg.sheet)
+        pending.clear()
+    for n, (title, kind, directors) in enumerate(todo, 1):
+        try: m = find(str(title), kind, directors)
+        except Exception: m = None
+        if m: found[str(title)] = pending[str(title)] = m
+        if len(pending) >= 10: save()
+    save()
+    log(f"Runtimes: found {len(found)} of {len(todo)} missing")
+    return found
 
 
 def apply_weekly(cfg, results, dry=False, everything=False):

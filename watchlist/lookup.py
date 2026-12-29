@@ -39,13 +39,18 @@ def one(cfg, title, kind):
     return data
 
 
-def suggest(cfg, liked, disliked, exclude, n=5):
-    """New recommendations from the person's ratings. Returns a list of title dicts."""
+def suggest(cfg, taste, exclude, waiting, n=5):
+    """New recommendations from the person's taste, and which waiting suggestions no longer fit.
+    Returns (list of title dicts, list of waiting titles to drop)."""
     fmt = lambda xs: "\n".join(f"- {t}" for t in xs) or "- (nothing yet)"
-    prompt = _prompt(cfg, "suggest.txt", N=n, LIKED=fmt(liked), DISLIKED=fmt(disliked), EXCLUDE="; ".join(exclude),
-                     MY_SERVICES=", ".join(cfg["my_services"]) or "any service", FREE_SERVICES=", ".join(cfg.free) or "none")
+    prompt = _prompt(cfg, "suggest.txt", N=n, LIKED=fmt(taste["loved"]), WANTED=fmt(taste["wanted"]),
+                     DISLIKED=fmt(taste["disliked"]), PASSED=fmt(taste["passed"]), COMMENTS=fmt(taste.get("comments", [])),
+                     WAITING=fmt(waiting),
+                     EXCLUDE="; ".join(exclude), MY_SERVICES=", ".join(cfg["my_services"]) or "any service",
+                     FREE_SERVICES=", ".join(cfg.free) or "none")
     data, _ = _run(cfg, prompt, timeout=1800, tools=TOOLS + ",Agent")
-    return data if isinstance(data, list) else data.get("titles", [])
+    if isinstance(data, list): return data, []
+    return data.get("titles", []), [str(t) for t in data.get("drop", [])]
 
 
 def weekly(cfg, titles):

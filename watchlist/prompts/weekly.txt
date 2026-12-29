@@ -14,6 +14,7 @@ Some titles list fields under "need". For those titles only, also return:
 - "description": a spoiler-free description in one or two sentences, max ~30 words
 - "directors": movie director(s), or TV creator(s)
 - "cast": up to 4 key cast, top-billed first (hosts/judges for reality TV)
+- "runtime": for a movie its running time in minutes; for TV the usual episode length in minutes (e.g. 30, 55)
 - "snacks": a fun, themed snack + drink pairing for watching it, formatted "food · drink" (max ~15 words)
 
 Titles:

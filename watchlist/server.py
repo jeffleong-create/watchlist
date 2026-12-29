@@ -18,7 +18,7 @@ class App:
         self._cache = (None, None)
         self._fetching = set()
         self.publisher = publish.AutoPublisher(cfg)
-        self.suggester = suggest.Scheduler(cfg, on_added=self.changed)   # keeps up to 100 picks, refreshed as you rate
+        self.suggester = suggest.Scheduler(cfg, on_added=self.changed)   # keeps up to 100 picks, refreshed as you review
 
     def changed(self):
         self.invalidate()
@@ -33,7 +33,7 @@ class App:
             self._cache = (mtime, (items, last))
         items, last = self._cache[1]
         cache = posters.load_cache(self.cfg)
-        todo = [(i["title"], i["type"]) for i in items if i["title"] not in cache and i["title"] not in self._fetching]
+        todo = [(i["title"], i["type"], i["creators"]) for i in items if i["title"] not in cache and i["title"] not in self._fetching]
         if todo: threading.Thread(target=self._fetch_posters, args=(todo,), daemon=True).start()
         for i in items:
             f = (cache.get(i["title"]) or {}).get("file")
@@ -46,9 +46,9 @@ class App:
                            "lookups": bool(c.claude), "tileOrder": c["tile_order"], "cardOrder": c["card_order"]}}
 
     def _fetch_posters(self, todo):
-        for title, kind in todo:
+        for title, kind, directors in todo:
             self._fetching.add(title)
-            try: posters.resolve(self.cfg, title, kind)
+            try: posters.resolve(self.cfg, title, kind, directors=directors)
             except Exception as e: print(f"poster lookup failed for {title}: {e}", flush=True)
             finally: self._fetching.discard(title)
 
@@ -67,6 +67,9 @@ class App:
             except Exception as e: print(f"lookup failed for {title}: {e}", flush=True)
         try: sheet.apply_lookup(self.cfg, title, info)
         except Exception as e: print(f"couldn't save lookup for {title}: {e}", flush=True)
+        if kind == "Movie" and info and info.get("directors"):    # now we know who made it: make sure it's the right film's poster
+            try: posters.resolve(self.cfg, title, kind, force=True, directors=info["directors"])
+            except Exception as e: print(f"poster lookup failed for {title}: {e}", flush=True)
         self.changed()
 
 
@@ -133,6 +136,7 @@ def make_handler(app):
                     return self._json(200, app.data())
                 if self.path == "/api/remove":
                     sheet.remove(app.cfg, body["title"])
+                    app.suggester.poke()             # a freed slot gets a fresh pick
                 else:
                     changes = {}
                     if "watched" in body: changes["watched"] = bool(body["watched"])
@@ -144,7 +148,8 @@ def make_handler(app):
                     if "rating" in body: changes["rating"] = None if body["rating"] in (None, "") else float(body["rating"])
                     if "liked" in body: changes["liked"] = body["liked"] or None
                     sheet.edit(app.cfg, body["title"], changes)
-                    if {"rating", "liked", "watched", "notInterested"} & set(changes): app.suggester.poke()
+                    if {"rating", "liked", "watched", "watching", "watchlist", "notInterested", "addComment", "deleteComment"} & set(changes):
+                        app.suggester.poke()
                 app.changed()
                 self._json(200, app.data())
             except FileExistsError as e: self._json(409, {"error": str(e)})

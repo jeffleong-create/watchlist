@@ -9,13 +9,14 @@ Find:
 3. The current IMDb rating out of 10.
 4. The Letterboxd average out of 5 for movies AND TV (letterboxd.com/film/<slug>/; Letterboxd lists many series and miniseries, often per season, so for TV use the show's page or its first season). Letterboxd lists films and some series (mostly miniseries), so null is normal for many shows. When a film already has the name, the page has the year added (e.g. letterboxd.com/film/normal-people-2020/). For TV, only use a page whose TMDb link (bottom of the page) is themoviedb.org/tv/..., since many same-name pages are films. Use null if there isn't one.
 5. A short, spoiler-free description in one or two sentences (max ~30 words), like a streaming-service blurb.
-6. For movies, the director(s); for TV, the creator(s). Plus up to 4 key cast, top-billed first (for reality TV, the hosts/judges).
-7. A fun, themed snack + drink pairing for watching it, e.g. "Marmalade sandwiches · A mug of cocoa" (food · drink, max ~15 words, nod to the story or setting where you can).
-8. A short note: anything leaving a service soon (use the word "leaving" plus an approximate date), or "" if nothing.
+6. Runtime: for a movie its running time in minutes; for TV the usual episode length in minutes.
+7. For movies, the director(s); for TV, the creator(s). Plus up to 4 key cast, top-billed first (for reality TV, the hosts/judges).
+8. A fun, themed snack + drink pairing for watching it, e.g. "Marmalade sandwiches · A mug of cocoa" (food · drink, max ~15 words, nod to the story or setting where you can).
+9. A short note: anything leaving a service soon (use the word "leaving" plus an approximate date), or "" if nothing.
 
 If the title is ambiguous, pick the most popular/recent {TYPE} with that name and mention the year in the note.
 
 Output ONLY this, with no other text:
 <<<JSON
-{"services": ["Netflix"], "genres": ["Comedy"], "description": "…", "directors": ["…"], "cast": ["…"], "snacks": "… · …", "imdb": 7.5, "letterboxd": 3.6, "note": "", "confidence": "high|medium|low"}
+{"services": ["Netflix"], "genres": ["Comedy"], "description": "…", "directors": ["…"], "cast": ["…"], "runtime": 120, "snacks": "… · …", "imdb": 7.5, "letterboxd": 3.6, "note": "", "confidence": "high|medium|low"}
 JSON>>>

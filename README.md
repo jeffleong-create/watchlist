@@ -6,16 +6,19 @@ Excel spreadsheet that you own. Keep it on your computer or in Google Drive, Dro
 Numbers or Google Sheets.
 
 - **Browse** by who it's for, genre, TV or movie, and what's on your services or free to stream. Sort by IMDb,
-  Letterboxd or your own rating, and search by title, actor or director. Each title lists every service it's on in your
+  Letterboxd, your own rating or shortest first, and search by title, actor or director. Every title shows its IMDb and
+  Letterboxd ratings and its running time (episode length for TV). Each title lists every service it's on in your
   country (paid, free-to-air and free apps), whether or not you subscribe.
 - **Arrange** it your way: drag the tiles along the top, and drag titles by their poster into your own order.
-- **Track** what you've watched, give it 1–5 stars (half stars OK) and a separate 👍 / 👎.
+- **Track** what you've watched, give it 1–5 stars (half stars OK), a separate 👍 / 👎 and comments, and add or
+  remove anything from your watchlist. The page keeps itself up to date while it's open.
 - **Add** a title from the page. The poster is found automatically, and with Claude Code installed so are the
   streaming services, genre, IMDb/Letterboxd ratings, a short description and the cast.
 - **Weekly check** (optional, needs Claude Code): every week it re-checks where your unwatched titles are streaming,
   flags anything leaving soon, and sends a notification of what changed.
-- **Suggestions** (optional, needs Claude Code): picks based on your ratings, kept topped up to 100 and refreshed as
-  your taste changes. Suggestions you haven't touched are swapped for new ones over time.
+- **Suggestions** (optional, needs Claude Code): picks based on what you love, choose to watch, didn't enjoy, mark
+  not interested and say in your comments. Kept topped up to 100, and refreshed a couple of minutes after you review
+  something: suggestions that no longer fit are swapped for new ones.
 - **Share** (optional): publish a read-only copy as a free website on Cloudflare Pages or Netlify.
 
 Everything runs on your own computer. The page is only reachable from your machine, at `http://localhost:8765`,

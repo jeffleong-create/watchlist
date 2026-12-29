@@ -68,6 +68,8 @@
   .chip.svc-none { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
   .scores { display: flex; gap: 14px; align-items: center; font-size: 13px; }
   .score b { font-size: 15px; }
+  .score.none { opacity: .45; }
+  .score.none b { font-size: 12px; font-weight: 600; }
   .imdb { background: var(--accent); color: #000; font-weight: 800; font-size: 10px; padding: 1px 4px; border-radius: 3px; margin-right: 5px; }
   .lbxd { display: inline-flex; gap: 2px; margin-right: 5px; vertical-align: middle; }
   .lbxd i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
@@ -191,6 +193,7 @@
     <option value="foryou">Sort: Picked for you</option>
     <option value="recent">Sort: Recently rated</option>
     <option value="rating">Sort: My rating</option>
+    <option value="short">Sort: Shortest first</option>
     <option value="title">Sort: A–Z</option>
   </select>
   <select id="liked"><option value="">Any verdict</option><option value="up">👍 Liked</option><option value="down">👎 Not for me</option></select>
@@ -267,7 +270,7 @@ const shows = (view, it) => view.test(it) && (view.key === "notint" || view.key 
 function addedOn(it) {
   const v = state.view;
   const d = v === "liked" || v === "disliked" ? it.likedOn || it.ratedOn : v === "towatch" ? it.watchlistOn : v === "notint" ? it.notInterestedOn
-          : it.watchedOn || it.ratedOn;
+          : v === "watched" ? it.watchedOn : it.watchedOn || it.ratedOn;
   return d || "";
 }
 
@@ -307,6 +310,7 @@ function render() {
     // newest rating first; rated-but-undated next; unrated last
     recent: (a, b) => (b.ratedOn || (b.rating != null ? "0" : "")).localeCompare(a.ratedOn || (a.rating != null ? "0" : "")),
     title: (a, b) => a.title.localeCompare(b.title),
+    short: (a, b) => (a.runtime ?? 1e9) - (b.runtime ?? 1e9),       // films by length, shows by episode length
   };
   const pos = it => ORDER.includes(it.title) ? ORDER.indexOf(it.title) : ORDER.length;
   // liked & watchlist: purely newest first; elsewhere unwatched before watched, and in-progress titles on top
@@ -318,6 +322,18 @@ function render() {
   $("count").innerHTML = `${list.length} title${list.length === 1 ? "" : "s"}`
     + (STATIC || sort !== "mine" || !ORDER.length ? "" : ` · <button class="link" id="orderReset" title="Forget the order you dragged cards into">↺ clear my order</button>`);
   $("grid").innerHTML = list.length ? list.map(card).join("") : `<div class="empty">${items.length ? "Nothing matches those filters." : "Your list is empty. Click <b>＋ Add title</b> to start."}</div>`;
+}
+
+// "2h 46m" for a film, "~55 min episodes" for a show
+function runtimeLabel(it) {
+  const m = Math.round(it.runtime);
+  if (it.type === "TV") return `~${m} min episodes`;
+  return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m} min`;
+}
+
+function watchlistBtn(it) {
+  return `<button class="btn${it.onWatchlist ? " watchlist-on" : ""}" data-act="watchlist" title="${it.onWatchlist ? "Take it off your watchlist"
+    : it.watched ? "Add it to your watchlist to watch again" : "Add to your watchlist"}">${it.onWatchlist ? "📋 On watchlist ✕" : "＋ Watchlist"}</button>`;
 }
 
 function people(it) {
@@ -333,8 +349,9 @@ function lbDots() { return `<span class="lbxd"><i style="background:#ff8000"></i
 
 function card(it) {
   const scores = [
-    it.imdb != null ? `<span class="score"><span class="imdb">IMDb</span><b>${esc(it.imdb)}</b></span>` : "",
-    it.letterboxd != null ? `<span class="score">${lbDots()}<b>${esc(typeof it.letterboxd === "number" ? it.letterboxd.toFixed(2) : it.letterboxd)}</b></span>` : "",
+    // both scores on every card: "n/a" when Letterboxd doesn't list it (most ongoing series), "–" while not looked up yet
+    `<span class="score${it.imdb == null ? " none" : ""}" title="${it.imdb == null ? "No IMDb rating yet" : "IMDb rating out of 10"}"><span class="imdb">IMDb</span><b>${it.imdb != null ? esc(it.imdb) : "–"}</b></span>`,
+    `<span class="score${it.letterboxd == null ? " none" : ""}" title="${it.letterboxd != null ? "Letterboxd average out of 5" : it.notOnLetterboxd ? "Not on Letterboxd (it lists films and miniseries, but most ongoing TV series aren't there)" : "No Letterboxd rating yet"}">${lbDots()}<b>${it.letterboxd != null ? esc(typeof it.letterboxd === "number" ? it.letterboxd.toFixed(2) : it.letterboxd) : it.notOnLetterboxd ? "n/a" : "–"}</b></span>`,
   ].join("");
   const note = it.notes && /leav/i.test(it.notes) ? `<div class="note">⏳ ${esc(it.notes)}</div>` : "";
   return `<article data-title="${esc(it.title)}" class="card${it.watched ? " watched" : ""}${it.watching ? " is-watching" : ""}${state.keep.has(it.title) && it.watched ? " just" : ""}">
@@ -346,7 +363,7 @@ function card(it) {
       <div class="headinfo">
         <div class="top">
           <div><div class="title">${esc(it.title)}</div>${it.notInterested ? `<div class="badge-notint">🚫 Not interested</div>` : it.watching ? `<div class="badge-watching">▶ Currently watching</div>` : it.onWatchlist && !it.watched ? `<div class="badge-watchlist">📋 On my watchlist</div>`
-   : it.section === "Suggested for you" && !it.watched ? `<div class="badge-new">✨ New pick for you</div>` : ""}<div class="kind">${esc(it.type)}${CFG.partner && it.with === CFG.both ? " · both lists" : CFG.partner && it.with === CFG.partner ? ` · with ${esc(CFG.partner)}` : ""}</div></div>
+   : it.section === "Suggested for you" && !it.watched ? `<div class="badge-new">✨ New pick for you</div>` : ""}<div class="kind">${esc(it.type)}${it.runtime ? ` · <span class="runtime" title="${it.type === "TV" ? "Usual episode length" : "Running time"}">⏱ ${runtimeLabel(it)}</span>` : ""}${CFG.partner && it.with === CFG.both ? " · both lists" : CFG.partner && it.with === CFG.partner ? ` · with ${esc(CFG.partner)}` : ""}</div></div>
           ${it.pending ? `<span class="avail pending">Looking up…</span>` : `<span class="avail ${it.avail}">${availLabel[it.avail]}</span>`}
         </div>
         <div class="chips">${(it.pending ? [] : it.services).map(s => `<span class="chip ${svcClass(s)}">${esc(s)}</span>`).join("")}</div>
@@ -371,9 +388,9 @@ function card(it) {
         <button class="thumb down${it.liked === "down" ? " on" : ""}" data-act="down" aria-label="Didn't like it">👎</button>
       </span>
       ${it.watched
-        ? `<span>${it.rating != null ? `<button class="link" data-act="clear">clear</button> · ` : ""}<button class="link" data-act="unwatch">unwatch</button> · <button class="link" data-act="remove">remove</button></span>`
-        : it.notInterested ? `<span><button class="btn" data-act="notint" title="Bring it back">↩ Undo not interested</button></span>`
-        : `<span>${it.watching ? "" : `<button class="link notint" data-act="notint" title="Hide it and get fewer like it">🚫 Not interested</button> `}${it.watching ? "" : `<button class="btn${it.onWatchlist ? " watchlist-on" : ""}" data-act="watchlist" title="${it.onWatchlist ? "Take it off your watchlist" : "Add to your watchlist"}">${it.onWatchlist ? "📋 On watchlist ✕" : "＋ Watchlist"}</button> `}<button class="btn${it.watching ? " watching-on" : ""}" data-act="watching" title="Label it as currently watching">${it.watching ? "▶ Watching ✕" : "▶ Watching"}</button> <button class="btn" data-act="watch">✓ Mark watched</button> <button class="link" data-act="remove" title="Remove from watchlist">remove</button></span>`}
+        ? `<span>${watchlistBtn(it)} ${it.rating != null ? `<button class="link" data-act="clear">clear</button> · ` : ""}<button class="link" data-act="unwatch">unwatch</button> · <button class="link" data-act="remove" title="Delete this title from your list">remove</button></span>`
+        : it.notInterested ? `<span>${watchlistBtn(it)} <button class="btn" data-act="notint" title="Bring it back">↩ Undo not interested</button></span>`
+        : `<span>${it.watching ? "" : `<button class="link notint" data-act="notint" title="Hide it and get fewer like it">🚫 Not interested</button> `}${watchlistBtn(it)} <button class="btn${it.watching ? " watching-on" : ""}" data-act="watching" title="Label it as currently watching">${it.watching ? "▶ Watching ✕" : "▶ Watching"}</button> <button class="btn" data-act="watch">✓ Mark watched</button> <button class="link" data-act="remove" title="Delete this title from your list">remove</button></span>`}
     </div>`}
   </article>`;
 }
@@ -475,7 +492,7 @@ async function post(url, row, payload, msg, keep) {
     const data = await r.json();
     if (data.error) throw new Error(data.error);
     if (keep) state.keep.add(keep);
-    items = data.items; header(data); render();
+    items = data.items; header(data); render(); lastSeen = fingerprint(data);
     toast(msg);
   } catch (e) { row.classList.remove("busy"); toast(`Couldn't save: ${e.message}`, true); }
 }
@@ -507,7 +524,7 @@ $("grid").addEventListener("click", e => {
   const act = e.target.closest("[data-act]")?.dataset.act, star = e.target.closest(".rate s");
   if (act === "notint") return save(row, title, { notInterested: !it.notInterested },
     it.notInterested ? `${title} is back in your suggestions` : `🚫 Hid ${title}. You'll see fewer like it`);
-  if (act === "watchlist") return save(row, title, { watchlist: !it.onWatchlist },
+  if (act === "watchlist") return save(row, title, it.onWatchlist ? { watchlist: false } : { watchlist: true, notInterested: false },
     it.onWatchlist ? `Took ${title} off your watchlist` : `📋 Added ${title} to your watchlist`);
   if (act === "watching") return save(row, title, { watching: !it.watching },
     it.watching ? `Removed the watching label from ${title}` : `▶ ${title} is now marked as currently watching`);
@@ -557,6 +574,27 @@ function pollIfPending() {
   if (STATIC) return;
   if (items.some(i => i.pending || !i.poster)) pollTimer = setTimeout(refresh, 8000);
 }
+
+// Keep the counts and cards current when the list changes elsewhere (the spreadsheet, the weekly check, new
+// suggestions, another tab): check every 30s while the page is open, and as soon as you come back to it.
+// Skipped while you're typing, dragging or a save is in flight, so nothing jumps under your cursor.
+let lastSeen = "";
+const fingerprint = d => d.fileUpdated + "|" + d.items.length + "|" + d.items.map(i => `${+i.watched}${+i.watching}${+i.onWatchlist}${+i.notInterested}${i.rating ?? ""}${i.liked ?? ""}`).join();
+async function liveRefresh() {
+  if (STATIC || document.hidden || dragCard || dragTile || document.querySelector(".busy")
+      || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName) && document.activeElement.closest("#grid, #addForm")) return;
+  try {
+    const data = await (await fetch("/api/watchlist", { cache: "no-store" })).json();
+    if (data.error) return;
+    const fp = fingerprint(data);
+    if (lastSeen && fp !== lastSeen) { const y = scrollY; items = data.items; header(data); render(); scrollTo(0, y); }
+    lastSeen = fp;
+  } catch {}
+}
+if (!STATIC) {
+  setInterval(liveRefresh, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) liveRefresh(); });
+}
 async function refresh() {
   try {
     const data = await (await fetch("/api/watchlist")).json();
@@ -586,7 +624,7 @@ $("addForm").addEventListener("submit", async e => {
     $("addDlg").close();
     const status = f.elements.status.value;
     state.keep.add(data.added); items = data.items;
-    state.view = status ? "watched" : "towatch";     // want-to-watch → your watchlist; watching/watched → Watched view
+    state.view = status === "watching" ? "watching" : status ? "watched" : "towatch";   // to the tab it now belongs in
     $("sort").value = defaultSort(VIEWS.find(v => v.key === state.view));
     $("q").value = ""; $("type").value = ""; $("genre").value = ""; $("avail").value = ""; $("liked").value = ""; $("person").value = "";
     header(data); render(); pollIfPending();
@@ -603,11 +641,12 @@ const defaultSort = v => ORDER.length && !["rating", "foryou"].includes(v?.sort)
 // Header tiles: click to show that set (click again to go back to your normal list)
 const VIEWS = [
   { key: "towatch", label: "Your watchlist, most recently added first", tip: "Titles you've put on your watchlist",
-    test: i => i.onWatchlist && !i.watched && !i.watching, sort: "added" },
+    test: i => i.onWatchlist && !i.notInterested, sort: "added" },
   { key: "watching", label: "Watching now: what you're partway through", tip: "Titles you're currently watching",
     test: i => i.watching, sort: "recent" },
-  { key: "watched", label: "Watched, most recently watched first (plus what you're watching now)", tip: "What you've watched, newest first",
-    test: i => i.watched || i.watching, sort: "added" },
+  // only what you've finished, so the number is a true count; rating never moves anything out (in-progress: Watching now)
+  { key: "watched", label: "Watched, most recently watched first", tip: "Everything you've finished watching, newest first",
+    test: i => i.watched, sort: "added" },
   { key: "liked", label: "👍 Liked, most recently liked first", tip: "Titles you gave a thumbs up",
     test: i => i.liked === "up", sort: "added" },
   { key: "disliked", label: "👎 Didn't like (thumbs down, or rated 2★ or less), most recent first", tip: "Titles you didn't enjoy",
