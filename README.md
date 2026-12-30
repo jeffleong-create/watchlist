@@ -7,7 +7,9 @@ Numbers or Google Sheets.
 
 - **Browse** by who it's for, genre, TV or movie, and what's on your services or free to stream. Sort by IMDb,
   Letterboxd, your own rating or shortest first, and search by title, actor or director. Click a director or actor to
-  see everything they've made (from Wikidata), with one-click add to your watchlist. Every title shows its IMDb and
+  see everything they've made (from Wikidata), with one-click add to your watchlist.
+  Every card also lists 5 similar titles ("You'll like this if you liked…"), marked when they're on your list, with
+  one-click add to your watchlist or watched list. Every title shows its IMDb and
   Letterboxd ratings and its running time (episode length for TV). Each title lists every service it's on in your
   country (paid, free-to-air and free apps), whether or not you subscribe.
 - **Arrange** it your way: drag the tiles along the top, and drag titles by their poster into your own order.

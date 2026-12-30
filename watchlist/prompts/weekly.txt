@@ -14,6 +14,7 @@ Some titles list fields under "need". For those titles only, also return:
 - "description": a spoiler-free description in one or two sentences, max ~30 words
 - "directors": movie director(s), or TV creator(s)
 - "cast": up to 4 key cast, top-billed first (hosts/judges for reality TV)
+- "similar": 5 movies or TV shows that fans of it would also enjoy (closest in feel, tone and genre), each {"title", "type": "Movie" or "TV", "year"}
 - "year": a movie's release year, e.g. "2014"; for TV the years it ran, e.g. "2019–2023", or "2020–present" if still running
 - "runtime": for a movie its running time in minutes; for TV the usual episode length in minutes (e.g. 30, 55)
 - "snacks": a fun, themed snack + drink pairing for watching it, formatted "food · drink" (max ~15 words)

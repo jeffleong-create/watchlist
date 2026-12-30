@@ -38,7 +38,7 @@ LIKED = {"up": "👍", "down": "👎"}
 def columns(cfg):
     return [("Watched", 10), ("Title", 40), ("Type", 8), (cfg.streaming_header, 30), ("Watch with", 12),
             ("Section", 28), ("Why", 45), ("Rating (1-5)", 13), ("Stars", 14), ("Can watch now?", 15),
-            ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Runtime (min)", 13), ("Year", 13), ("Liked", 8),
+            ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Runtime (min)", 13), ("Year", 13), ("Similar", 60), ("Liked", 8),
             ("Description", 60), ("Director / Creator", 28), ("Key cast", 50), ("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12), ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14),
             ("Not interested", 14), ("Comments", 50)]
 
@@ -100,7 +100,7 @@ def open_book(cfg, writing=True):
     col = header_map(ws)
     for name, width in (("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12),       # added in later versions
                         ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14), ("Not interested", 14), ("Comments", 50),
-                        ("Runtime (min)", 13), ("Year", 13)):
+                        ("Runtime (min)", 13), ("Year", 13), ("Similar", 60)):
         if not writing or name in col: continue
         c = ws.cell(1, ws.max_column + 1, name)
         c.font, c.fill = HDR_FONT, HDR_FILL
@@ -360,6 +360,7 @@ def read_items(cfg):
             "cast": split(g(row, "Key cast")),
             "runtime": g(row, "Runtime (min)") if isinstance(g(row, "Runtime (min)"), (int, float)) else None,
             "year": str(g(row, "Year")).replace(".0", "") if g(row, "Year") not in (None, "") else None,
+            "similar": parse_similar(g(row, "Similar")),
             "ratedOn": _iso(g(row, "Rated on")),
             "snacks": g(row, "Snack pairing") or "",
             "onWatchlist": str(g(row, "On watchlist") or "").strip().lower() == "yes",
@@ -379,6 +380,25 @@ def read_items(cfg):
 NO_LB = "n/a (not on Letterboxd)"
 
 
+def format_similar(recs):
+    """[{"title", "type", "year"}] → "Zodiac (Movie, 2007); Mindhunter (TV, 2017)" for the Similar column."""
+    out = []
+    for r in recs or []:
+        t = " ".join(str(r.get("title") or "").split()).replace(";", ",")
+        if not t: continue
+        bits = [x for x in (r.get("type") if r.get("type") in ("Movie", "TV") else None, str(r.get("year") or "").strip()) if x]
+        out.append(f"{t} ({', '.join(bits)})" if bits else t)
+    return "; ".join(out[:6]) or None
+
+
+def parse_similar(v):
+    out = []
+    for part in str(v or "").split(";"):
+        m = re.match(r"\s*(.+?)\s*(?:\((Movie|TV)?(?:,\s*)?([^)]*)\))?\s*$", part)
+        if m and m.group(1): out.append({"title": m.group(1), "type": m.group(2), "year": (m.group(3) or "").strip() or None})
+    return out
+
+
 def missing(v):
     """Empty, or the old movies-only placeholder for TV (Letterboxd is now looked up for shows too)."""
     return v in (None, "") or v == "n/a (TV)"
@@ -386,7 +406,7 @@ def missing(v):
 
 NEED_FIELDS = {"genres": "Genre", "imdb": "IMDb (/10)", "letterboxd": "Letterboxd (/5)", "description": "Description",
                "directors": "Director / Creator", "cast": "Key cast", "snacks": "Snack pairing", "runtime": "Runtime (min)",
-               "year": "Year"}
+               "year": "Year", "similar": "Similar"}
 
 
 def unwatched(cfg, limit=None, everything=False):
@@ -536,6 +556,7 @@ def fill(ws, col, r, info, kind, only_empty):
     rt = info.get("runtime")
     put("Runtime (min)", round(rt) if isinstance(rt, (int, float)) and 5 <= rt <= 400 else None)
     yr = str(info.get("year") or "").strip().replace("-", "–").replace("Present", "present")
+    put("Similar", format_similar(info.get("similar")))
     put("Year", yr if re.fullmatch(r"(19|20)\d\d(–((19|20)\d\d|present))?|Coming (19|20)\d\d", yr) else None)
     put("Snack pairing", (info.get("snacks") or "").strip()[:150] or None)
 
@@ -670,6 +691,30 @@ def fill_facts(cfg, find, log=print):
     save()
     log(f"Runtimes/years: checked {len(todo)}, filled {found['minutes']} runtimes and {found['year']} years")
     return found
+
+
+def fill_similar(cfg, find, batch=25, log=print):
+    """Fill empty Similar cells, `batch` titles per lookup. find(list of {"title","type","year"}) → {title: [recs]}."""
+    items, _ = read_items(cfg)
+    todo = [{"title": i["title"], "type": i["type"], "year": i["year"]} for i in items if not i["similar"]]
+    filled = 0
+    for k in range(0, len(todo), batch):
+        chunk = todo[k:k + batch]
+        try: res = find(chunk) or {}
+        except Exception as e: log(f"similar lookup failed for a batch: {e}"); continue
+        # the lookup sometimes keys answers as "F1 (Movie, 2025)" or with different punctuation: match loosely
+        key = lambda x: re.sub(r"[^a-z0-9]", "", re.sub(r"\s*\([^)]*\)\s*$", "", str(x)).lower())
+        loose = {key(k): v for k, v in res.items()}
+        with lock(cfg, 60):
+            wb, ws, col = open_book(cfg)
+            for t in chunk:
+                v = format_similar(res.get(t["title"]) or loose.get(key(t["title"])))
+                if not v: continue
+                try: ws.cell(find_row(ws, col, t["title"]), col["Similar"]).value = v; filled += 1
+                except KeyError: pass
+            wb.save(cfg.sheet)
+        log(f"Similar: {min(k + batch, len(todo))}/{len(todo)} looked up, {filled} filled")
+    return filled
 
 
 def apply_weekly(cfg, results, dry=False, everything=False):

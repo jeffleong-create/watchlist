@@ -137,6 +137,15 @@
                     border-radius: 8px; padding: 8px; font: inherit; font-size: 13px; }
   .cform div { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
   .because { font-size: 12.5px; color: #c4b5fd; }
+  .similar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; }
+  .similar .lbl { color: var(--muted); margin-right: 2px; }
+  .sim { background: #232834; border: 1px solid var(--line); border-radius: 999px; padding: 1px 4px 1px 9px; color: #c5cad6; }
+  .sim small { color: var(--muted); }
+  .sim.seen { border-color: rgba(62,207,142,.4); color: var(--yes); padding-right: 9px; }
+  .sim.have { border-color: rgba(245,197,24,.35); color: var(--accent); padding-right: 9px; }
+  .sim-add { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; font-weight: 700; padding: 0 4px; }
+  .sim-add.seen { color: var(--yes); }
+  .sim-add:hover { background: rgba(255,255,255,.08); border-radius: 6px; }
   .match { display: inline-block; margin: 4px 0 1px; font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; cursor: help; }
   .match.mhi { background: rgba(62,207,142,.15); color: var(--yes); }
   .match.mmid { background: rgba(245,197,24,.13); color: var(--accent); }
@@ -402,6 +411,18 @@ function renderMore(name) {
       ${moreAdded.has(c.title) ? `<span class="msub">Added ✓</span>` : `<button class="btn" data-more="" data-title="${esc(c.title)}" data-type="${c.type}" title="Add to your watchlist">＋ Watchlist</button>
       <button class="btn" data-more="watched" data-title="${esc(c.title)}" data-type="${c.type}" title="Add it as already watched">✓ Watched</button>`}</li>`).join("")}</ul>`;
 }
+$("grid").addEventListener("click", async e => {
+  const b = e.target.closest("[data-sim-add]"); if (!b) return;
+  const { title, type, from } = b.dataset, status = b.dataset.simAdd;
+  b.parentElement.querySelectorAll("[data-sim-add]").forEach(x => x.disabled = true);
+  try {
+    const r = await fetch("/api/add", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, type, with: CFG.me, status, why: `Similar to ${from}` }) });
+    const data = await r.json(); if (data.error) throw new Error(data.error);
+    items = data.items; header(data); render(); lastSeen = fingerprint(data); pollIfPending();
+    toast(status === "watched" ? `✓ Added ${title} as watched. Rate it when you're ready` : `📋 Added ${title} to your watchlist. Looking up details…`);
+  } catch (err) { b.parentElement.querySelectorAll("[data-sim-add]").forEach(x => x.disabled = false); toast(`Couldn't add ${title}: ${err.message}`, true); }
+});
 $("more").addEventListener("click", async e => {
   const b = e.target.closest("[data-more]"); if (!b) return;
   const { title, type } = b.dataset, status = b.dataset.more, who = $("person").value.trim();
@@ -414,6 +435,19 @@ $("more").addEventListener("click", async e => {
     toast(status === "watched" ? `✓ Added ${title} as watched. Rate it when you're ready` : `📋 Added ${title} to your watchlist. Looking up details…`);
   } catch (err) { b.closest("li").classList.remove("busy"); toast(`Couldn't add ${title}: ${err.message}`, true); }
 });
+
+// "You'll like this if you liked": similar titles from anywhere, marked when they're on your list
+function similarRow(it) {
+  if (!it.similar?.length) return "";
+  const byName = new Map(items.map(i => [normT(i.title), i]));
+  const chip = r => {
+    const mine = byName.get(normT(r.title)), yr = r.year ? ` <small>${esc(r.year)}</small>` : "";
+    if (mine?.watched) return `<span class="sim seen" title="You've watched it${mine.rating != null ? ` · you gave it ${mine.rating}★` : ""}">✓ ${esc(r.title)}${mine.rating != null ? ` <b>${mine.rating}★</b>` : ""}</span>`;
+    if (mine) return `<span class="sim have" title="${mine.watching ? "You're watching it" : mine.onWatchlist ? "On your watchlist" : "On your list"}">${mine.watching ? "▶" : "📋"} ${esc(r.title)}${yr}</span>`;
+    return `<span class="sim" title="${esc(r.type || "")}${r.year ? " · " + esc(r.year) : ""}">${esc(r.title)}${yr}${STATIC ? "" : ` <button class="sim-add" data-sim-add="" data-title="${esc(r.title)}" data-type="${r.type === "TV" ? "TV" : "Movie"}" data-from="${esc(it.title)}" title="Add to your watchlist">＋</button><button class="sim-add seen" data-sim-add="watched" data-title="${esc(r.title)}" data-type="${r.type === "TV" ? "TV" : "Movie"}" data-from="${esc(it.title)}" title="I've already watched it">✓</button>`}</span>`;
+  };
+  return `<div class="similar"><span class="lbl">👥 You'll like this if you liked</span>${it.similar.map(chip).join("")}</div>`;
+}
 
 function watchlistBtn(it) {
   return `<button class="btn${it.onWatchlist ? " watchlist-on" : ""}" data-act="watchlist" title="${it.onWatchlist ? "Take it off your watchlist"
@@ -459,6 +493,7 @@ function card(it) {
     ${it.snacks ? `<div class="snacks"><span class="lbl">🍿 Pair with</span>${esc(it.snacks).split(" · ").join(' <span class="dot">·</span> ')}</div>` : ""}
     ${it.why ? `<div class="why">📌 ${esc(it.why)}</div>` : ""}
     ${!it.watched && !it.watching && it.section !== "Suggested for you" && becauseOf(it) ? `<div class="because">${becauseOf(it)}</div>` : ""}
+    ${similarRow(it)}
     ${note}
     <div class="chips">${it.genres.map(g => `<span class="chip">${esc(g)}</span>`).join("")}</div>
     ${commentsBlock(it)}

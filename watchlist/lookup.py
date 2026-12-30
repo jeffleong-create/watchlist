@@ -33,6 +33,13 @@ def _run(cfg, prompt, timeout, tools=TOOLS):
     return json.loads(m.group(1)), out.stdout
 
 
+def similar(cfg, titles):
+    """{title: [{"title", "type", "year"}]} of 5 titles each that fans of it would also enjoy (from the model's knowledge)."""
+    listing = "\n".join(f'- {t["title"]} ({t["type"]}{", " + t["year"] if t.get("year") else ""})' for t in titles)
+    data, _ = _run(cfg, _prompt(cfg, "similar.txt", TITLES=listing), timeout=900)
+    return data
+
+
 def one(cfg, title, kind):
     """Details for a single newly added title."""
     data, _ = _run(cfg, _prompt(cfg, "enrich.txt", TITLE=title, TYPE=kind), timeout=600)

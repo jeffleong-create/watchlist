@@ -1,0 +1,12 @@
+For each movie or TV show below, list 5 others that someone who enjoyed it would also enjoy: the closest matches in
+feel, tone, genre and themes (not just the same actor). Pick well-known, well-reviewed titles. Mix movies and TV where
+it fits. Don't list the title itself, and avoid its own sequels/prequels unless nothing else fits as well. Use your own
+knowledge; there's no need to search the web.
+
+Titles:
+{TITLES}
+
+Output ONLY this, with no other text, using each title exactly as written above as the key:
+<<<JSON
+{"Exact Title": [{"title": "…", "type": "Movie", "year": "2014"}, …], …}
+JSON>>>
