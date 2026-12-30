@@ -17,10 +17,10 @@ Numbers or Google Sheets.
   streaming services, genre, IMDb/Letterboxd ratings, a short description and the cast.
 - **Weekly check** (optional, needs Claude Code): every week it re-checks where your unwatched titles are streaming,
   flags anything leaving soon, and sends a notification of what changed.
-- **Suggestions** (optional, needs Claude Code): picks based on what you love, choose to watch, didn't enjoy, mark
-  not interested and say in your comments. Kept topped up to 100, and refreshed a couple of minutes after you review
-  something: suggestions that no longer fit are swapped for new ones. Press **↻ New suggestions** on the
-  Suggestions tab for fresh picks any time.
+- **Suggestions** (optional, needs Claude Code): picks ranked by a taste formula built from your star ratings,
+  👍 / 👎, what you mark not interested and the tone of your comments, shown as a 🎯 match % on each card. New picks
+  arrive a couple of minutes after you review something (no cap), and clear misfits are dropped. Press
+  **↻ New suggestions** on the Suggestions tab for fresh picks any time.
 - **Share** (optional): publish a read-only copy as a free website on Cloudflare Pages or Netlify.
 
 Everything runs on your own computer. The page is only reachable from your machine, at `http://localhost:8765`,
@@ -146,6 +146,7 @@ watchlist/
   suggest.py    keeps suggestions topped up and rotating from your ratings
   publish.py    the optional read-only website (Cloudflare Pages or Netlify)
   people.py     directors' and actors' filmographies (Wikidata), cached for a month
+  taste.py      the taste formula behind match % and suggestions
   posters.py    poster lookup and cache (TVmaze, Wikipedia, iTunes)
   static/       the web page (one HTML file, no build step)
   prompts/      instructions used for the lookups

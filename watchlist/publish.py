@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from . import posters, sheet
+from . import posters, sheet, taste
 
 API = "https://api.netlify.com/api/v1"
 CF_API = "https://api.cloudflare.com/client/v4"
@@ -113,6 +113,7 @@ def _call(cfg, method, path, body=None, ctype="application/json", token=None):
 def build(cfg):
     """Return the site as zip bytes: read-only page, data.json and the posters it uses."""
     items, last = sheet.read_items(cfg)
+    taste.annotate(items)
     cache = posters.load_cache(cfg)
     files = {}
     for i in items:

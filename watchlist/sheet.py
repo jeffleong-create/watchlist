@@ -38,7 +38,7 @@ LIKED = {"up": "👍", "down": "👎"}
 def columns(cfg):
     return [("Watched", 10), ("Title", 40), ("Type", 8), (cfg.streaming_header, 30), ("Watch with", 12),
             ("Section", 28), ("Why", 45), ("Rating (1-5)", 13), ("Stars", 14), ("Can watch now?", 15),
-            ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Runtime (min)", 13), ("Liked", 8),
+            ("Availability notes", 45), ("Genre", 26), ("IMDb (/10)", 12), ("Letterboxd (/5)", 15), ("Runtime (min)", 13), ("Year", 13), ("Liked", 8),
             ("Description", 60), ("Director / Creator", 28), ("Key cast", 50), ("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12), ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14),
             ("Not interested", 14), ("Comments", 50)]
 
@@ -100,7 +100,7 @@ def open_book(cfg, writing=True):
     col = header_map(ws)
     for name, width in (("Rated on", 14), ("Snack pairing", 45), ("On watchlist", 12),       # added in later versions
                         ("Watched on", 14), ("Liked on", 14), ("Watchlist on", 14), ("Not interested", 14), ("Comments", 50),
-                        ("Runtime (min)", 13)):
+                        ("Runtime (min)", 13), ("Year", 13)):
         if not writing or name in col: continue
         c = ws.cell(1, ws.max_column + 1, name)
         c.font, c.fill = HDR_FONT, HDR_FILL
@@ -359,6 +359,7 @@ def read_items(cfg):
             "description": g(row, "Description") or "", "creators": split(g(row, "Director / Creator")),
             "cast": split(g(row, "Key cast")),
             "runtime": g(row, "Runtime (min)") if isinstance(g(row, "Runtime (min)"), (int, float)) else None,
+            "year": str(g(row, "Year")).replace(".0", "") if g(row, "Year") not in (None, "") else None,
             "ratedOn": _iso(g(row, "Rated on")),
             "snacks": g(row, "Snack pairing") or "",
             "onWatchlist": str(g(row, "On watchlist") or "").strip().lower() == "yes",
@@ -384,7 +385,8 @@ def missing(v):
 
 
 NEED_FIELDS = {"genres": "Genre", "imdb": "IMDb (/10)", "letterboxd": "Letterboxd (/5)", "description": "Description",
-               "directors": "Director / Creator", "cast": "Key cast", "snacks": "Snack pairing", "runtime": "Runtime (min)"}
+               "directors": "Director / Creator", "cast": "Key cast", "snacks": "Snack pairing", "runtime": "Runtime (min)",
+               "year": "Year"}
 
 
 def unwatched(cfg, limit=None, everything=False):
@@ -533,6 +535,8 @@ def fill(ws, col, r, info, kind, only_empty):
     put("Key cast", ", ".join(str(x).strip() for x in (info.get("cast") or [])[:4]) or None)
     rt = info.get("runtime")
     put("Runtime (min)", round(rt) if isinstance(rt, (int, float)) and 5 <= rt <= 400 else None)
+    yr = str(info.get("year") or "").strip().replace("-", "–").replace("Present", "present")
+    put("Year", yr if re.fullmatch(r"(19|20)\d\d(–((19|20)\d\d|present))?|Coming (19|20)\d\d", yr) else None)
     put("Snack pairing", (info.get("snacks") or "").strip()[:150] or None)
 
 
@@ -586,8 +590,13 @@ def taste(cfg):
     commented = sorted((i for i in items if i["comments"]), key=lambda i: max(map(when, i["comments"])), reverse=True)
     notes = [desc(i, f", {stands(i)}" + (f", {i['rating']}/5" if i["rating"] is not None else "")) + ": "
              + " / ".join(f'"{c["text"].strip()[:200]}"' for c in i["comments"][-3:]) for i in commented]
+    from . import taste as taste_mod
+    prof = taste_mod.profile(items)
+    scored = sorted(prof["titles"], key=lambda t: -abs(t[1]))
+    formula = [f'{i["title"]} ({i["type"]}): {"+" if w > 0 else ""}{w:g} = ' + " ".join(f"{k} {'+' if v > 0 else ''}{v:g}" for k, v in parts.items())
+               for i, w, parts in scored[:40]]
     return {"loved": loved[:30], "wanted": wanted[:25], "disliked": disliked[:20], "passed": passed[:30],
-            "comments": notes[:30], "existing": [i["title"] for i in items]}
+            "comments": notes[:30], "formula": formula, "profile": taste_mod.summary(prof), "existing": [i["title"] for i in items]}
 
 
 def add_suggestions(cfg, recs):
@@ -625,30 +634,41 @@ def add_suggestions(cfg, recs):
     return added
 
 
-def fill_runtimes(cfg, find, log=print):
-    """Fill empty Runtime (min) cells from free sources. find(title, kind, directors) returns minutes or None."""
+def fill_facts(cfg, find, log=print):
+    """Fill empty Runtime (min) and Year cells from free sources, and re-check shows marked "…–present" (they end).
+    find(title, kind, directors, cast) returns {"minutes", "year"}, either optional."""
     _, ws, col = open_book(cfg, writing=False)
-    todo = [(ws.cell(r, col["Title"]).value, ws.cell(r, col["Type"]).value or "Movie", split(ws.cell(r, col["Director / Creator"]).value))
-            for r in range(2, last_row(ws, col) + 1)
-            if ws.cell(r, col["Title"]).value and ("Runtime (min)" not in col or missing(ws.cell(r, col["Runtime (min)"]).value))]
-    found, pending = {}, {}
+    cell = lambda r, name: ws.cell(r, col[name]).value if name in col else None
+    todo = []
+    for r in range(2, last_row(ws, col) + 1):
+        title, kind = cell(r, "Title"), cell(r, "Type") or "Movie"
+        if not title: continue
+        yr = str(cell(r, "Year") or "")
+        need_rt, need_yr = missing(cell(r, "Runtime (min)")), missing(cell(r, "Year")) or yr.endswith("present") or yr.startswith("Coming")
+        if need_rt or need_yr:
+            todo.append((str(title), kind, split(cell(r, "Director / Creator")), split(cell(r, "Key cast")), need_rt, need_yr))
+    found, pending = {"minutes": 0, "year": 0}, {}
 
     def save():                                   # in batches, so a long run keeps what it has found so far
         if not pending: return
         with lock(cfg, 60):
-            wb, ws, col = open_book(cfg)
-            for t, m in pending.items():
-                try: ws.cell(find_row(ws, col, t), col["Runtime (min)"]).value = m
-                except KeyError: pass
+            wb, ws2, col2 = open_book(cfg)
+            for t, vals in pending.items():
+                try: r = find_row(ws2, col2, t)
+                except KeyError: continue
+                for name, v in vals.items(): ws2.cell(r, col2[name]).value = v
             wb.save(cfg.sheet)
         pending.clear()
-    for n, (title, kind, directors) in enumerate(todo, 1):
-        try: m = find(str(title), kind, directors)
-        except Exception: m = None
-        if m: found[str(title)] = pending[str(title)] = m
+    for title, kind, directors, cast, need_rt, need_yr in todo:
+        try: f = find(title, kind, directors, cast) or {}
+        except Exception: f = {}
+        vals = {}
+        if need_rt and f.get("minutes"): vals["Runtime (min)"] = f["minutes"]; found["minutes"] += 1
+        if need_yr and f.get("year"): vals["Year"] = f["year"]; found["year"] += 1
+        if vals: pending[title] = vals
         if len(pending) >= 10: save()
     save()
-    log(f"Runtimes: found {len(found)} of {len(todo)} missing")
+    log(f"Runtimes/years: checked {len(todo)}, filled {found['minutes']} runtimes and {found['year']} years")
     return found
 
 

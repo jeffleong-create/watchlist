@@ -19,6 +19,17 @@ disliked something (tone, pace, actors, how they like to watch), so use them to 
 waiting suggestions too. They can override the lists above:
 {COMMENTS}
 
+Their TASTE FORMULA. Every title they've reviewed has a score: (stars - 3) + 1 for 👍, -1.5 for 👎, -2 for not
+interested, ±0.5 per positive/negative comment (max ±1), +0.3 if chosen but not yet judged. Those scores add up into
+how much they like each genre and each person. Use these numbers as the main guide: favour high-scoring genres and
+people, avoid negative ones, and weigh a title by how strongly they scored the titles it resembles.
+Genres they like: {LIKE_GENRES}
+Genres they don't: {DISLIKE_GENRES}
+People they like: {LIKE_PEOPLE}
+People they don't: {DISLIKE_PEOPLE}
+Strongest title scores (most telling first):
+{FORMULA}
+
 Suggestions already waiting for them, which they haven't touched yet:
 {WAITING}
 
@@ -48,10 +59,11 @@ For each title return:
 - "description": spoiler-free, 1-2 sentences, max ~30 words
 - "directors": movie director(s) or TV creator(s)
 - "cast": up to 4 key cast
+- "year": a movie's release year, e.g. "2014"; for TV the years it ran, e.g. "2019–2023", or "2020–present" if still running
 - "runtime": for a movie its running time in minutes; for TV the usual episode length in minutes (e.g. 30, 55)
 - "snacks": a fun themed snack + drink pairing, formatted "food · drink", max ~15 words
 
 Output ONLY this, with no other text:
 <<<JSON
-{"drop": ["…"], "titles": [{"title": "…", "type": "Movie", "because": ["…"], "why": "…", "services": ["…"], "genres": ["…"], "imdb": 7.8, "letterboxd": 3.9, "description": "…", "directors": ["…"], "cast": ["…"], "runtime": 120, "snacks": "… · …"}]}
+{"drop": ["…"], "titles": [{"title": "…", "type": "Movie", "because": ["…"], "why": "…", "services": ["…"], "genres": ["…"], "imdb": 7.8, "letterboxd": 3.9, "description": "…", "directors": ["…"], "cast": ["…"], "runtime": 120, "year": "2014", "snacks": "… · …"}]}
 JSON>>>

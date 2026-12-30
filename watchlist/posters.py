@@ -96,33 +96,62 @@ def _directed_by(claims, directors):
 _UNIT_MIN = {"Q7727": 1, "Q11574": 1 / 60, "Q25235": 60}        # Wikidata units: minute, second, hour
 
 
-def _film_minutes(title, directors):
-    """A film's running time from Wikidata (P2047), via a Wikipedia search, checking the director (P57) matches."""
+def _film_facts(title, directors):
+    """A film's running time (P2047) and release year (P577) from Wikidata, via a Wikipedia search,
+    only from the film whose director (P57) matches yours."""
     params = dict(action="query", format="json", prop="pageprops", redirects=1, generator="search",
                   gsrsearch=f"{title} film", gsrlimit=4)
     pages = sorted(json.loads(_get(API + "?" + urllib.parse.urlencode(params))).get("query", {}).get("pages", {}).values(),
                    key=lambda p: p.get("index", 99))
     qids = [p["pageprops"]["wikibase_item"] for p in pages
             if "wikibase_item" in p.get("pageprops", {}) and _norm(re.sub(r"\s*\(.*\)$", "", p["title"])) == _norm(title)]
-    if not qids: return None
+    if not qids: return {}
     ents = _claims(qids)
     for q in qids:
         claims = ents.get(q, {}).get("claims", {})
-        dur = [c["mainsnak"]["datavalue"]["value"] for c in claims.get("P2047", []) if "datavalue" in c["mainsnak"]]
-        if not dur or not _directed_by(claims, directors): continue      # same-name films: only the one by your director
-        v = dur[0]; mult = _UNIT_MIN.get(v.get("unit", "").rsplit("/", 1)[-1])
-        if mult: return round(float(v["amount"]) * mult)
-    return None
+        val = lambda prop: [c["mainsnak"]["datavalue"]["value"] for c in claims.get(prop, []) if "datavalue" in c["mainsnak"]]
+        dur, dates = val("P2047"), val("P577")
+        if not (dur or dates) or not _directed_by(claims, directors): continue    # same-name films: only yours
+        out = {}
+        if dur and (mult := _UNIT_MIN.get(dur[0].get("unit", "").rsplit("/", 1)[-1])): out["minutes"] = round(float(dur[0]["amount"]) * mult)
+        years = [int(d["time"][1:5]) for d in dates if d.get("time", "")[1:5].isdigit()]
+        if years: out["year"] = str(min(years))                          # first release, not later re-releases
+        return out
+    return {}
+
+
+def _show_facts(title, cast=()):
+    """A show's usual episode length and its years ("2019–2023", "2020–present") from TVmaze.
+    When several shows share the name, the one with someone from your cast wins."""
+    shows = [r.get("show", {}) for r in json.loads(_get("https://api.tvmaze.com/search/shows?" + urllib.parse.urlencode({"q": title})))]
+    same = [s for s in shows if _norm(s.get("name", "")) == _norm(title)]
+    if not same: return {}
+    pick = same[0]
+    if len(same) > 1 and cast:
+        want = {_norm(c) for c in cast}
+        for s in same:
+            names = {_norm(c.get("person", {}).get("name", "")) for c in json.loads(_get(f"https://api.tvmaze.com/shows/{s['id']}/cast"))}
+            if want & names: pick = s; break
+    out = {}
+    if pick.get("averageRuntime") or pick.get("runtime"): out["minutes"] = int(pick.get("averageRuntime") or pick.get("runtime"))
+    start, end, status = (pick.get("premiered") or "")[:4], (pick.get("ended") or "")[:4], pick.get("status")
+    if status == "Ended":       # TVmaze's end date counts specials (Breaking Bad "ended" 2019 with El Camino): use the last episode
+        eps = json.loads(_get(f"https://api.tvmaze.com/shows/{pick['id']}/episodes"))     # regular episodes only
+        end = next((e["airdate"][:4] for e in reversed(eps) if e.get("airdate")), end)
+    if status == "In Development": out["year"] = f"Coming {start}" if start else None
+    elif start and status in ("Running", "To Be Determined"): out["year"] = f"{start}–present"     # between seasons counts as running
+    elif start: out["year"] = start if not end or end == start else f"{start}–{end}"
+    return {k: v for k, v in out.items() if v}
+
+
+def facts(cfg, title, kind, directors=(), cast=()):
+    """{"minutes", "year"} for a title from free sources; either may be missing."""
+    return _film_facts(title, directors) if kind == "Movie" else _show_facts(title, cast)
 
 
 def runtime(cfg, title, kind, directors=()):
     """Minutes: a film's length, or a show's usual episode length. None if no confident match."""
-    if kind == "Movie": return _film_minutes(title, directors)
-    shows = [r.get("show", {}) for r in json.loads(_get("https://api.tvmaze.com/search/shows?" + urllib.parse.urlencode({"q": title})))]
-    for s in shows:
-        if _norm(s.get("name", "")) == _norm(title) and (s.get("averageRuntime") or s.get("runtime")):
-            return int(s.get("averageRuntime") or s.get("runtime"))
-    return None
+    return facts(cfg, title, kind, directors).get("minutes")
 
 
 def load_cache(cfg):

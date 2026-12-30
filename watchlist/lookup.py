@@ -44,7 +44,9 @@ def suggest(cfg, taste, exclude, waiting, n=5):
     Returns (list of title dicts, list of waiting titles to drop)."""
     fmt = lambda xs: "\n".join(f"- {t}" for t in xs) or "- (nothing yet)"
     prompt = _prompt(cfg, "suggest.txt", N=n, LIKED=fmt(taste["loved"]), WANTED=fmt(taste["wanted"]),
-                     DISLIKED=fmt(taste["disliked"]), PASSED=fmt(taste["passed"]), COMMENTS=fmt(taste.get("comments", [])),
+                     DISLIKED=fmt(taste["disliked"]), PASSED=fmt(taste["passed"]), COMMENTS=fmt(taste.get("comments", [])), FORMULA=fmt(taste.get("formula", [])),
+                     LIKE_GENRES=taste["profile"]["likes_genres"], DISLIKE_GENRES=taste["profile"]["dislikes_genres"],
+                     LIKE_PEOPLE=taste["profile"]["likes_people"], DISLIKE_PEOPLE=taste["profile"]["dislikes_people"],
                      WAITING=fmt(waiting),
                      EXCLUDE="; ".join(exclude), MY_SERVICES=", ".join(cfg["my_services"]) or "any service",
                      FREE_SERVICES=", ".join(cfg.free) or "none")

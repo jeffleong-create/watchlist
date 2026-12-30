@@ -6,7 +6,7 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import config as config_mod, lookup, people, posters, publish, sheet, suggest
+from . import config as config_mod, lookup, people, posters, publish, sheet, suggest, taste
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 IMAGE_TYPES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -18,7 +18,7 @@ class App:
         self._cache = (None, None)
         self._fetching = set()
         self.publisher = publish.AutoPublisher(cfg)
-        self.suggester = suggest.Scheduler(cfg, on_added=self.changed)   # keeps up to 100 picks, refreshed as you review
+        self.suggester = suggest.Scheduler(cfg, on_added=self.changed)   # new picks as you review, no cap
 
     def changed(self):
         self.invalidate()
@@ -32,6 +32,7 @@ class App:
             items, last = sheet.read_items(self.cfg)
             self._cache = (mtime, (items, last))
         items, last = self._cache[1]
+        taste.annotate(items)                     # 🎯 match % from your ratings, thumbs, passes and comments
         cache = posters.load_cache(self.cfg)
         todo = [(i["title"], i["type"], i["creators"]) for i in items if i["title"] not in cache and i["title"] not in self._fetching]
         if todo: threading.Thread(target=self._fetch_posters, args=(todo,), daemon=True).start()

@@ -5,7 +5,7 @@
   python3 -m watchlist update             weekly streaming check now  [--dry-run] [--limit N]
   python3 -m watchlist install-services   macOS: keep the web app running + schedule the weekly check
   python3 -m watchlist uninstall-services
-  python3 -m watchlist suggest            add fresh suggestions now (automatic: kept topped up to 100)
+  python3 -m watchlist suggest            add fresh suggestions now (also automatic as you review)
   python3 -m watchlist refresh-formulas   after changing your services in ~/.watchlist/config.json
   python3 -m watchlist status
   python3 -m watchlist publish-setup      put a read-only copy online (Cloudflare Pages or Netlify, free)
@@ -197,8 +197,8 @@ def cmd_update(args):
     if not os.path.exists(cfg.sheet): return notify(cfg, f"Skipped: spreadsheet not found at {cfg.sheet}")
     if sheet.excel_open(cfg): return notify(cfg, "Skipped: the spreadsheet is open in Excel. Close it and run the update again")
     if not args.dry_run:                          # free sources first, so the web lookup only covers what's left
-        try: sheet.fill_runtimes(cfg, lambda t, k, d: posters.runtime(cfg, t, k, d), log=log)
-        except Exception as e: log(f"runtimes failed: {e}")
+        try: sheet.fill_facts(cfg, lambda t, k, d, c: posters.facts(cfg, t, k, d, c), log=log)
+        except Exception as e: log(f"runtimes/years failed: {e}")
     try: titles = sheet.unwatched(cfg, args.limit, args.all)
     except PermissionError: return notify(cfg, "Failed: macOS blocked access to the spreadsheet. See README (Full Disk Access)")
     if not titles: return notify(cfg, "Nothing to check, everything is watched")

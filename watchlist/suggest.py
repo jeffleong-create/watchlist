@@ -1,9 +1,9 @@
-"""Keep suggestions fresh as you review: up to CAP picks based on what you like and what you've passed on.
+"""Keep suggestions coming as you review, ranked by your taste formula (see taste.py). No cap on how many.
 
 Every review counts (a rating, 👍/👎, watched, watching, watchlist, not interested, a comment). A couple of minutes after you
-stop, it refreshes: waiting suggestions that no longer fit your taste are dropped, and new picks fill the list back
-up to CAP. If nothing fit badly, it still swaps a few of the oldest untouched ones so the list keeps moving.
-Below CAP it keeps topping up, batch after batch, until full; once full it also rotates every few days. Dropped titles aren't suggested again.
+stop, it refreshes: waiting suggestions that clearly don't fit your taste are dropped (the lookup's judgement, or a
+formula match under MISFIT %), and new picks are added. The list grows as you go; nothing is removed just for age.
+With no activity it adds a few every few days. Dropped titles aren't suggested again.
 
 State in ~/.watchlist/suggest_state.json: when it last ran, what each title looked like then, and what was dropped.
 """
@@ -11,13 +11,13 @@ import datetime
 import json
 import threading
 
-from . import lookup, sheet
+from . import lookup, sheet, taste as taste_mod
 
-CAP = 100                    # most suggestions waiting at once
-BATCH = 15                   # most new picks per run while filling up
-ROTATE = 5                   # picks swapped per run once full
+PER_REFRESH = 5              # new picks after you review something (plus one for each misfit dropped)
 MANUAL = 10                  # picks per press of the page's refresh button
-ROTATE_HOURS = 72            # with no activity: rotate this often once full (below CAP it always tops up)
+IDLE_HOURS = 72              # with no activity: add PER_REFRESH this often
+MISFIT = 30                  # formula match (%) below which an untouched suggestion is dropped
+MAX_DROP = 10                # most suggestions dropped per refresh
 QUIET = 120                  # seconds to wait after your last review, so a burst of reviews is one refresh
 CHECK_EVERY = 3 * 3600       # how often the app checks whether a run is due (seconds)
 
@@ -59,11 +59,8 @@ def how_many(cfg):
     if not cfg.claude: return 0
     items, _ = sheet.read_items(cfg)
     st = _load(cfg)
-    pool = len(_pool(items))
     hours = (datetime.datetime.now() - datetime.datetime.fromisoformat(st["last"])).total_seconds() / 3600 if st.get("last") else 1e9
-    if _changes(items, st): return min(BATCH, CAP - pool) if pool < CAP else ROTATE
-    if pool < CAP: return min(BATCH, CAP - pool)
-    if pool >= CAP and hours >= ROTATE_HOURS and _untouched(items): return ROTATE
+    if _changes(items, st) or hours >= IDLE_HOURS: return PER_REFRESH
     return 0
 
 
@@ -71,7 +68,7 @@ def due(cfg): return how_many(cfg) > 0
 
 
 def run(cfg, n=None, log=print):
-    n = n or how_many(cfg) or ROTATE
+    n = n or how_many(cfg) or PER_REFRESH
     taste = sheet.taste(cfg)
     if not taste["loved"] and not taste["wanted"]: return []
     st = _load(cfg)
@@ -81,20 +78,17 @@ def run(cfg, n=None, log=print):
     names = {i["title"] for i in waiting}
     show = lambda i: f'{i["title"]} ({i["type"]}{", " + ", ".join(i["genres"]) if i["genres"] else ""})'
     recs, misfits = lookup.suggest(cfg, taste, taste["existing"] + dropped, [show(i) for i in waiting], n)
-    misfits = [t for t in dict.fromkeys(misfits) if t in names][:15]          # only untouched suggestions, never yours
+    # drop clear misfits: the lookup's picks, then anything your formula scores under MISFIT % (worst first)
+    prof = taste_mod.profile(items)
+    weak = [i["title"] for i in sorted(waiting, key=lambda i: taste_mod.match(i, prof)[0]) if taste_mod.match(i, prof)[0] < MISFIT]
+    misfits = [t for t in dict.fromkeys(misfits + weak) if t in names][:MAX_DROP]   # only untouched suggestions, never yours
     for t in misfits: sheet.remove(cfg, t)
     added = sheet.add_suggestions(cfg, recs)
-    # back down to the cap by dropping the oldest suggestions you haven't touched (never the ones just added)
-    items, _ = sheet.read_items(cfg)
-    over = len(_pool(items)) - CAP
-    aged = [i["title"] for i in _untouched(items) if i["title"] not in added][:max(over, 0)]
-    for t in aged: sheet.remove(cfg, t)
     items, _ = sheet.read_items(cfg)
     json.dump({"last": datetime.datetime.now().isoformat(timespec="minutes"), "marks": _marks(items), "added": added,
-               "dropped": (dropped + misfits + aged)[-500:]}, open(_state_file(cfg), "w"))
+               "dropped": (dropped + misfits)[-500:]}, open(_state_file(cfg), "w"))
     log(f"New suggestions: {', '.join(added) or 'none (all were already on your list)'}"
-        + (f" | dropped as no longer your taste: {', '.join(misfits)}" if misfits else "")
-        + (f" | rotated out: {', '.join(aged)}" if aged else "") + f" | {len(_pool(items))}/{CAP} waiting")
+        + (f" | dropped as not your taste: {', '.join(misfits)}" if misfits else "") + f" | {len(_pool(items))} waiting")
     return added or misfits
 
 
@@ -136,8 +130,6 @@ class Scheduler:
             log = lambda m: print(f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S} {m}", flush=True)
             if (n or due(self.cfg)) and run(self.cfg, n=n, log=log):
                 self.on_added()
-                items, _ = sheet.read_items(self.cfg)
-                if len(_pool(items)) < CAP: self._again = True      # still short: next batch straight after
         except Exception as e: print(f"suggestions failed: {e}", flush=True)
         finally:
             with self._lock: self._running = False
